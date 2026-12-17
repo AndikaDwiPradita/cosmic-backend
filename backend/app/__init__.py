@@ -1,0 +1,1 @@
+"""Cosmic Backend application package."""
