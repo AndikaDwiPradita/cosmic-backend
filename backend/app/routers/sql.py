@@ -21,12 +21,13 @@ router = APIRouter(
     dependencies=[Depends(require_admin_token)],
 )
 
-ALLOWED_STATEMENTS = (exp.Select, exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Alter, exp.Drop, exp.TruncateTable)
+ALLOWED_STATEMENTS = (exp.Select, exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Drop, exp.TruncateTable)
 BLOCKED_FUNCTIONS = {
     "PG_READ_FILE", "PG_READ_BINARY_FILE", "PG_LS_DIR", "PG_STAT_FILE",
     "PG_SLEEP", "SET_CONFIG", "PG_TERMINATE_BACKEND", "PG_CANCEL_BACKEND",
     "LO_IMPORT", "LO_EXPORT", "DBLINK", "DBLINK_EXEC",
-    "PG_ADVISORY_LOCK", "PG_ADVISORY_XACT_LOCK",
+    "PG_ADVISORY_LOCK", "PG_ADVISORY_XACT_LOCK", "NEXTVAL", "SETVAL", "CURRVAL",
+    "CURRENT_SETTING", "PG_NOTIFY", "PG_IMPORT_SNAPSHOT", "PG_EXPORT_SNAPSHOT",
 }
 
 class SQLQueryInput(BaseModel):
@@ -50,8 +51,10 @@ def validate_query(query: str, schema: str) -> exp.Expression:
         kind = str(statement.args.get("kind", "")).upper()
         if kind not in {"TABLE", "INDEX"}:
             raise HTTPException(status_code=403, detail="Only DROP TABLE and DROP INDEX are allowed")
-    if isinstance(statement, exp.Alter) and str(statement.args.get("kind", "")).upper() != "TABLE":
-        raise HTTPException(status_code=403, detail="Only ALTER TABLE is allowed")
+    if isinstance(statement, exp.Select) and statement.args.get("into") is not None:
+        raise HTTPException(status_code=403, detail="SELECT INTO is not allowed")
+    if re.match(r"^\\s*CREATE\\s+(TEMP|TEMPORARY|UNLOGGED)\\b", query, re.IGNORECASE):
+        raise HTTPException(status_code=403, detail="Temporary and unlogged tables are not allowed")
     if isinstance(statement, exp.TruncateTable) and not statement.this:
         raise HTTPException(status_code=422, detail="Invalid TRUNCATE statement")
     for table in statement.find_all(exp.Table):
@@ -65,7 +68,7 @@ def validate_query(query: str, schema: str) -> exp.Expression:
             raise HTTPException(status_code=403, detail="System tables are not accessible")
     for function in statement.find_all(exp.Func):
         name = (function.name or function.sql_name() or "").upper()
-        if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_"):
+        if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_") or name.startswith("LO_"):
             raise HTTPException(status_code=403, detail=f"Function {name} is not allowed")
     raw = query.strip()
     if re.search(r"(--|/\\*|\\*/)", raw):
