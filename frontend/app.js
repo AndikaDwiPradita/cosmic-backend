@@ -163,7 +163,7 @@ $("tableForm").onsubmit=async e=>{
   try{
     const payload={name:$("newTableName").value.trim(),columns:[{name:$("newColumnName").value.trim(),type:$("newColumnType").value,nullable:!$("newColumnPrimary").checked,primary_key:$("newColumnPrimary").checked}]};
     await $api("/api/projects/"+state.project.id+"/database/tables",{method:"POST",body:JSON.stringify(payload)});
-    dialogs.tableDialog.close();$("newTableName").value="";await loadTables();
+    dialogs.tableDialog.close();$("newTableName").value="";await loadTables();await selectTable(payload.name);
   }catch(err){alert(err.message);}finally{setBusy(button,false);}
 };
 $("deleteTableButton").onclick=async()=>{
@@ -306,6 +306,5 @@ async function init(){
   if(savedId){const project=state.projects.find(p=>p.id===savedId);if(project){state.project=project;$("workspaceProjectName").textContent=project.name;$("workspaceProjectMeta").textContent=project.region+" · PostgreSQL isolated schema";$("schemaBadge").textContent="project_"+project.id.replaceAll("-","");$("sqlSchemaLabel").textContent=$("schemaBadge").textContent;}}
   const initial=location.hash==="#projects"?"projects":location.hash==="#workspace"&&state.project?"workspace":"overview";
   showPage(initial,false);
-  if(initial==="workspace")loadTables();
 }
 init();
