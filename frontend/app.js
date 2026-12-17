@@ -291,7 +291,8 @@ async function runSQL(){
 }
 $("runSQL").onclick=runSQL;
 $("sqlInput").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runSQL();}});
-$("sqlInput").addEventListener("input",()=>{$("sqlMessage").classList.remove("error");highlightSQL();});\n$("sqlInput").addEventListener("scroll",()=>{ $("sqlHighlight").scrollTop=$("sqlInput").scrollTop; $("sqlHighlight").scrollLeft=$("sqlInput").scrollLeft; });
+$("sqlInput").addEventListener("input",()=>{$("sqlMessage").classList.remove("error");highlightSQL();});
+$("sqlInput").addEventListener("scroll",()=>{ $("sqlHighlight").scrollTop=$("sqlInput").scrollTop; $("sqlHighlight").scrollLeft=$("sqlInput").scrollLeft; });
 
 async function checkBackend(){
   const stateEl=$("connectionState"),url=API_BASE_URL;$("backendUrlLabel").textContent=url;stateEl.textContent="● Checking";
