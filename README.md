@@ -88,3 +88,4 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 7. Realtime
 8. Edge functions
 9. Monitoring, backups, and security hardening
+
