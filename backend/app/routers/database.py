@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Project
-from ..main import require_admin_token
+from ..security import require_admin_token
 
 router = APIRouter(
     prefix="/api/projects/{project_id}/database",
