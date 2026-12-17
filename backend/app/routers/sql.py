@@ -103,8 +103,10 @@ def run_query(project_id: UUID, payload: SQLQueryInput, db: Session = Depends(ge
         columns = list(result.keys()) if result.returns_rows else []
         rows = []
         if result.returns_rows:
-            for row in result.fetchmany(500):
+            for row in result.fetchmany(501):
                 rows.append([encode_value(value) for value in row])
+            truncated = len(rows) > 500
+            rows = rows[:500]
         affected = result.rowcount if result.rowcount is not None and result.rowcount >= 0 else None
         db.commit()
         return {
@@ -114,7 +116,7 @@ def run_query(project_id: UUID, payload: SQLQueryInput, db: Session = Depends(ge
             "rows": rows,
             "row_count": len(rows),
             "affected_rows": affected,
-            "truncated": len(rows) == 500,
+            "truncated": truncated if result.returns_rows else False,
             "message": "Query executed successfully",
         }
     except SQLAlchemyError as exc:
