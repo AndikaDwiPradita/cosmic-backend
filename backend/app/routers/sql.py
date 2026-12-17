@@ -68,7 +68,7 @@ def validate_query(query: str, schema: str) -> exp.Expression:
             raise HTTPException(status_code=403, detail="System tables are not accessible")
     for function in statement.find_all(exp.Func):
         name = (function.name or function.sql_name() or "").upper()
-        if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_") or name.startswith("LO_"):
+        if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_") or name.startswith("LO_") or name.startswith("PG_LS_") or name.startswith("PG_LOG_"):
             raise HTTPException(status_code=403, detail=f"Function {name} is not allowed")
     raw = query.strip()
     if re.search(r"(--|/\\*|\\*/)", raw):
