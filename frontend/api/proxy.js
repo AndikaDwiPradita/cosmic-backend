@@ -9,8 +9,7 @@ module.exports = async function handler(req, res) {
   const requestedPath = req.query && req.query.path;
   if (typeof requestedPath !== "string" ||
       !requestedPath.startsWith("/api/") ||
-      requestedPath.startsWith("//") ||
-      requestedPath.includes("..")) {
+      requestedPath.startsWith("//")) {
     res.statusCode = 400;
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ detail: "Invalid proxy path" }));
@@ -19,7 +18,7 @@ module.exports = async function handler(req, res) {
   let target;
   try {
     target = new URL(requestedPath, BACKEND_URL);
-    if (target.origin !== BACKEND_URL) throw new Error("Invalid target");
+    if (target.origin !== BACKEND_URL || !target.pathname.startsWith("/api/")) throw new Error("Invalid target");
   } catch {
     res.statusCode = 400;
     res.setHeader("Content-Type", "application/json");
