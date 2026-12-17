@@ -4,3 +4,38 @@
 @media(max-width:700px){.sidebar{transform:translateX(-100%);transition:.2s}.sidebar.open{transform:translateX(0)}main{margin-left:0}header{height:57px;padding:0 16px;justify-content:flex-start;gap:12px}.mobile{display:block}.page{padding:24px 16px}.heading{gap:8px;align-items:flex-start}.heading h1{font-size:26px}.heading p{max-width:220px;line-height:1.5}.heading button{white-space:nowrap;padding:9px;font-size:10px}.hero{padding:24px 20px;min-height:240px}.hero h2{font-size:25px}.orb{position:absolute;right:-120px;opacity:.17}.stats{gap:8px}.stats article{padding:13px}.stats strong{font-size:22px}.panel{padding:15px}.module{gap:8px}.module i{font-size:7px}.connection small{max-width:190px;overflow-wrap:anywhere}footer{gap:8px;flex-wrap:wrap}}
 
 .notice{font-size:11px;color:#aaa;line-height:1.5;margin-top:12px}.notice:empty{display:none}.hint{display:block;color:#777;font-size:9px;margin-top:-7px}.project-item{min-width:0}.project-item>span{min-width:0;flex:1;overflow-wrap:anywhere}.project-actions{display:flex;gap:6px}.project-actions button{font-size:9px;padding:6px 8px}.project-actions .danger{color:#e6a0a0;border-color:#654040}
+
+/* Responsive layout and overflow safeguards */
+html{width:100%;max-width:100%;overflow-x:hidden;scroll-behavior:smooth}
+body{width:100%;max-width:100%;overflow-x:hidden}
+main,.page,.columns,.panel,.hero,.stats,.connection{min-width:0;max-width:100%}
+#overview,#projects{scroll-margin-top:18px}
+.project-item{flex-wrap:wrap}
+.project-actions{flex:0 0 auto;max-width:100%;flex-wrap:wrap}
+.project-actions button{min-height:34px}
+@media(max-width:700px){
+  .page{width:100%;padding:22px 14px}
+  .heading{min-width:0;flex-wrap:wrap}
+  .heading>div{min-width:0;flex:1 1 180px}
+  .heading button{flex:0 0 auto}
+  .hero{position:relative;width:100%;min-width:0}
+  .hero>div:first-child{position:relative;z-index:1;max-width:100%}
+  .orb{right:-130px;max-width:70vw;pointer-events:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats article{min-width:0}
+  .columns{grid-template-columns:minmax(0,1fr)}
+  .panel{min-width:0;overflow:hidden}
+  .project-item{align-items:flex-start}
+  .project-item>span{overflow-wrap:anywhere}
+  .project-actions{width:100%;padding-left:42px}
+  .connection{gap:12px;align-items:flex-start;flex-wrap:wrap}
+  footer{min-width:0}
+}
+@media(max-width:360px){
+  .page{padding-left:10px;padding-right:10px}
+  .heading button{white-space:normal}
+  .stats{gap:6px}
+  .stats article{padding:10px}
+  .module i{display:none}
+  .project-actions{padding-left:0}
+}
