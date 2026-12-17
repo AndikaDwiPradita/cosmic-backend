@@ -48,4 +48,5 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/cosmic_test
           COSMIC_ADMIN_TOKEN: phase3-test-token
+          PYTHONPATH: backend
         run: pytest -q
