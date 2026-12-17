@@ -183,3 +183,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
   .schema-badge{display:none}
   .tab{padding:11px 8px}
 }
+
+
+.column-heading{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.column-heading>span{font-weight:600}
+.column-heading>div{display:flex;gap:3px;opacity:.45}
+.column-heading button{background:transparent;border:1px solid #444;border-radius:4px;color:#aaa;padding:2px 5px;font-size:9px;line-height:1.2;cursor:pointer}
+.column-heading button:hover{opacity:1;color:#fff;border-color:#888}
