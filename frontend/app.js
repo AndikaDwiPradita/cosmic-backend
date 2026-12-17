@@ -1,0 +1,14 @@
+const URL_KEY="cosmic_backend_url",PROJECTS_KEY="cosmic_backend_projects";
+const $=id=>document.getElementById(id),settings=$("settingsDialog"),projectDialog=$("projectDialog");
+const getUrl=()=> (localStorage.getItem(URL_KEY)||"").trim().replace(/\/$/,"");
+function openProject(){projectDialog.showModal()}
+function renderProjects(){let items=[];try{items=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]")}catch{}$("projectCount").textContent=items.length;const list=$("projectList");if(!items.length){list.className="empty";list.innerHTML='<b>◫</b><strong>Belum ada project</strong><p>Buat project pertama untuk memulai.</p><button id="emptyCreateButton">Create a project</button>';$("emptyCreateButton").onclick=openProject;return}list.className="";list.innerHTML=items.map(()=>'<div class="project-item"><b>◫</b><span><b></b><small></small></span></div>').join("");list.querySelectorAll(".project-item").forEach((el,i)=>{el.querySelector("span b").textContent=items[i].name;el.querySelector("small").textContent=items[i].region+" · "+new Date(items[i].createdAt).toLocaleDateString("id-ID")})}
+$("newProjectButton").onclick=openProject;$("addProjectButton").onclick=openProject;$("emptyCreateButton").onclick=openProject;
+$("cancelProject").onclick=()=>projectDialog.close();
+$("projectForm").onsubmit=e=>{e.preventDefault();const name=$("projectName").value.trim();if(!name)return;let items=[];try{items=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]")}catch{}items.push({name,region:$("projectRegion").value,createdAt:new Date().toISOString()});localStorage.setItem(PROJECTS_KEY,JSON.stringify(items));$("projectName").value="";projectDialog.close();renderProjects()};
+$("settingsButton").onclick=()=>{$("backendUrl").value=getUrl();settings.showModal()};
+$("saveSettings").onclick=e=>{e.preventDefault();const value=$("backendUrl").value.trim().replace(/\/$/,"");if(value&&!/^https?:\/\//i.test(value)){ $("backendUrl").focus();return}value?localStorage.setItem(URL_KEY,value):localStorage.removeItem(URL_KEY);settings.close();checkBackend()};
+$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+document.addEventListener("click",e=>{if(innerWidth<=700&&!$("sidebar").contains(e.target)&&!$("menuButton").contains(e.target))$("sidebar").classList.remove("open")});
+async function checkBackend(){const url=getUrl(),state=$("connectionState");$("backendUrlLabel").textContent=url||"Configure backend URL in Settings.";if(!url){state.textContent="● Not configured";return}state.textContent="● Checking";const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const res=await fetch(url+"/health",{signal:controller.signal});if(!res.ok)throw Error();const data=await res.json();state.textContent="● Online";$("backendUrlLabel").textContent=url+" · "+(data.status||"healthy")}catch{state.textContent="● Offline"}finally{clearTimeout(timer)}}
+renderProjects();checkBackend();
