@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Project
+from ..security import require_admin_token
 from .database import schema_for, get_project
 
 router = APIRouter(
     prefix="/api/projects/{project_id}/sql",
     tags=["SQL Editor"],
+    dependencies=[Depends(require_admin_token)],
 )
 
 ALLOWED_STATEMENTS = (exp.Select, exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Alter, exp.Drop, exp.TruncateTable)
