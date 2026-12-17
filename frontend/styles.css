@@ -190,3 +190,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .column-heading>div{display:flex;gap:3px;opacity:.45}
 .column-heading button{background:transparent;border:1px solid #444;border-radius:4px;color:#aaa;padding:2px 5px;font-size:9px;line-height:1.2;cursor:pointer}
 .column-heading button:hover{opacity:1;color:#fff;border-color:#888}
+
+
+.code-editor{position:relative;min-height:210px;background:#0e0e0e;overflow:hidden}
+#sqlHighlight,#sqlInput{position:absolute;inset:0;width:100%;height:100%;min-height:210px;margin:0;padding:17px;border:0;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2;overflow:auto}
+#sqlHighlight{pointer-events:none;color:#ddd;background:transparent}
+#sqlInput{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#f4f4f4;resize:vertical;outline:0}
+#sqlInput::selection{background:#ffffff38;-webkit-text-fill-color:transparent}
+.sql-keyword{color:#a8bdd8;font-weight:600}.sql-string{color:#a6c59e}.sql-number{color:#d9b18a}.sql-identifier{color:#c8a7d8}
