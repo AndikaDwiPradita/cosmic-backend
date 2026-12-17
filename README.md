@@ -53,6 +53,8 @@ All project endpoints require `X-Cosmic-Admin-Token`.
 - Keep database connections on Railway's private network. Never put `DATABASE_URL` or the admin token in frontend source code.
 
 ## Phase 3 — Project database workspace
+
+The SQL editor includes a lightweight in-browser syntax highlighter.
 - Every project receives a deterministic PostgreSQL schema named `project_<project UUID without hyphens>`.
 - Existing projects are backfilled with schemas at API startup; existing `public` data is not reset.
 - Project rename keeps its schema; project deletion drops only its own schema with CASCADE.
