@@ -246,12 +246,12 @@ $("rowSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTim
 
 function highlightSQL(){
   const source=$("sqlInput").value;
-  const pattern=/'(?:''|[^'])*'|"(?:""|[^"])*"|\\b(?:SELECT|FROM|WHERE|AND|OR|NOT|NULL|IS|IN|LIKE|ILIKE|AS|ON|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER|BY|GROUP|HAVING|LIMIT|OFFSET|INSERT|INTO|VALUES|UPDATE|SET|DELETE|RETURNING|CREATE|TABLE|DROP|TRUNCATE|PRIMARY|KEY|FOREIGN|REFERENCES|DEFAULT|UNIQUE|ALTER|ADD|COLUMN|CASCADE|ASC|DESC|DISTINCT|COUNT|SUM|AVG|MIN|MAX|TRUE|FALSE|CURRENT_SCHEMA)\\b|\\b\\d+(?:\\.\\d+)?\\b/gi;
+  const pattern=/'(?:''|[^'])*'|"(?:""|[^"])*"|\b(?:SELECT|FROM|WHERE|AND|OR|NOT|NULL|IS|IN|LIKE|ILIKE|AS|ON|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER|BY|GROUP|HAVING|LIMIT|OFFSET|INSERT|INTO|VALUES|UPDATE|SET|DELETE|RETURNING|CREATE|TABLE|DROP|TRUNCATE|PRIMARY|KEY|FOREIGN|REFERENCES|DEFAULT|UNIQUE|ALTER|ADD|COLUMN|CASCADE|ASC|DESC|DISTINCT|COUNT|SUM|AVG|MIN|MAX|TRUE|FALSE|CURRENT_SCHEMA)\b|\b\d+(?:\.\d+)?\b/gi;
   let html="",last=0;
   for(const match of source.matchAll(pattern)){
     html+=esc(source.slice(last,match.index));
     const token=match[0];
-    const kind=token.startsWith("'")?"sql-string":token.startsWith('"')?"sql-identifier":/^\\d/.test(token)?"sql-number":"sql-keyword";
+    const kind=token.startsWith("'")?"sql-string":token.startsWith('"')?"sql-identifier":/^\d/.test(token)?"sql-number":"sql-keyword";
     html+='<span class="'+kind+'">'+esc(token)+'</span>';
     last=match.index+token.length;
   }
