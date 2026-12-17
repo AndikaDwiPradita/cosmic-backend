@@ -145,10 +145,13 @@ def normalize_data(table: Table, data: dict[str, Any]) -> dict[str, Any]:
     normalized = {}
     for name, value in data.items():
         column = table.c[name]
-        if value is not None and isinstance(column.type, PGUUID):
-            value = UUID(str(value))
-        elif value is not None and isinstance(column.type, JSONB) and isinstance(value, str):
-            value = json.loads(value)
+        try:
+            if value is not None and isinstance(column.type, PGUUID):
+                value = UUID(str(value))
+            elif value is not None and isinstance(column.type, JSONB) and isinstance(value, str):
+                value = json.loads(value)
+        except (ValueError, TypeError, json.JSONDecodeError):
+            raise HTTPException(status_code=422, detail=f"Invalid value for column {name}")
         normalized[name] = value
     return normalized
 
