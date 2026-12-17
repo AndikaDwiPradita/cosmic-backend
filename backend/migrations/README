@@ -1,0 +1,2 @@
+Migration scripts for the Cosmic Backend database schema.
+Run `alembic upgrade head` from the backend directory.
