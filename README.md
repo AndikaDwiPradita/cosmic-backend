@@ -61,6 +61,7 @@ All project endpoints require `X-Cosmic-Admin-Token`.
 - SQL statements are parsed and restricted to the selected project schema; cross-schema references, schema changes, transaction control, and sensitive PostgreSQL functions are blocked.
 - Query history is stored locally in the browser for the selected project.
 - Responsive workspace UI for desktop, tablet and mobile.
+- GitHub Actions checks Python compilation, frontend JavaScript syntax, SQL safety rules and PostgreSQL-backed API lifecycle tests.
 
 ### Database API
 - `GET /api/projects/{project_id}/database/tables`
