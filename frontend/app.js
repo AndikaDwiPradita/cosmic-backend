@@ -123,7 +123,7 @@ async function selectTable(name) {
   const table=state.tables.find(t=>t.name===name);if(!table)return;
   state.table=table;state.columns=table.columns;state.offset=0;
   document.querySelectorAll(".table-list-item").forEach(el=>el.classList.toggle("active",decodeURIComponent(el.dataset.table)===name));
-  $(".table-empty").hidden=true;$("tableDetail").hidden=false;
+  document.querySelector(".table-empty").hidden=true;$("tableDetail").hidden=false;
   $("activeTableName").textContent=name;$("activeTableMeta").textContent=table.columns.length+" columns · "+(table.primary_key?.length? "Primary key: "+table.primary_key.join(", "):"No primary key");
   $("rowSearch").value="";state.search="";await loadRows();
 }
