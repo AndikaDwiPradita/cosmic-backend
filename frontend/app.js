@@ -300,6 +300,7 @@ async function checkBackend(){
   catch{stateEl.textContent="● Offline";}
 }
 async function init(){
+  highlightSQL();
   await checkBackend();await renderProjects();
   const savedId=(()=>{try{return localStorage.getItem("cosmic_backend_active_project")}catch{return null}})();
   if(savedId){const project=state.projects.find(p=>p.id===savedId);if(project){state.project=project;$("workspaceProjectName").textContent=project.name;$("workspaceProjectMeta").textContent=project.region+" · PostgreSQL isolated schema";$("schemaBadge").textContent="project_"+project.id.replaceAll("-","");$("sqlSchemaLabel").textContent=$("schemaBadge").textContent;}}
