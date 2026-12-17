@@ -71,7 +71,7 @@ def validate_query(query: str, schema: str) -> exp.Expression:
         if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_") or name.startswith("LO_") or name.startswith("PG_LS_") or name.startswith("PG_LOG_"):
             raise HTTPException(status_code=403, detail=f"Function {name} is not allowed")
     raw = query.strip()
-    if re.search(r"(--|/\\*|\\*/)", raw):
+    if re.search(r"(--|/\*|\*/)", raw):
         # Comments are rejected to avoid hiding a second operation from the parser.
         raise HTTPException(status_code=422, detail="SQL comments are not supported in the editor")
     return statement
