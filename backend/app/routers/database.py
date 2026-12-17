@@ -197,13 +197,14 @@ def list_tables(project_id: UUID, db: Session = Depends(get_db)):
     result = []
     for name in rows:
         table = get_table(db, schema, name)
+        primary_keys = {column.name for column in table.primary_key.columns}
         result.append({
             "name": name,
             "columns": [{
                 "name": col["name"],
                 "type": str(col["type"]),
                 "nullable": col["nullable"],
-                "primary_key": col["primary_key"],
+                "primary_key": col["name"] in primary_keys,
                 "default": str(col["default"]) if col["default"] is not None else None,
             } for col in __import__("sqlalchemy").inspect(db.connection()).get_columns(name, schema=schema)],
             "primary_key": [col.name for col in table.primary_key.columns],
