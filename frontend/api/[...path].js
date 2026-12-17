@@ -1,0 +1,26 @@
+const BACKEND_URL = "https://cosmic-backend-api-production.up.railway.app";
+
+module.exports = async function handler(req, res) {
+  const path = req.url.replace(/^\/api/, "") || "/";
+  const target = BACKEND_URL + "/api" + path;
+  try {
+    const headers = { "Content-Type": req.headers["content-type"] || "application/json", "X-Cosmic-Admin-Token": process.env.COSMIC_ADMIN_TOKEN || "" };
+    const init = { method: req.method, headers };
+    if (!["GET", "HEAD"].includes(req.method)) {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      if (chunks.length) init.body = Buffer.concat(chunks);
+    }
+    const upstream = await fetch(target, init);
+    res.statusCode = upstream.status;
+    upstream.headers.forEach((value, key) => {
+      if (!["transfer-encoding", "content-encoding", "connection"].includes(key.toLowerCase())) res.setHeader(key, value);
+    });
+    if (upstream.status === 204) return res.end();
+    res.end(Buffer.from(await upstream.arrayBuffer()));
+  } catch (error) {
+    res.statusCode = 502;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ detail: "Backend proxy unavailable" }));
+  }
+};
