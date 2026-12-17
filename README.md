@@ -54,7 +54,7 @@ All project endpoints require `X-Cosmic-Admin-Token`.
 
 ## Phase 3 — Project database workspace
 
-The SQL editor includes a lightweight in-browser syntax highlighter.
+The SQL editor includes a lightweight in-browser syntax highlighter. Integration checks also verify primary-key metadata and row editing against PostgreSQL.
 - Every project receives a deterministic PostgreSQL schema named `project_<project UUID without hyphens>`.
 - Existing projects are backfilled with schemas at API startup; existing `public` data is not reset.
 - Project rename keeps its schema; project deletion drops only its own schema with CASCADE.
