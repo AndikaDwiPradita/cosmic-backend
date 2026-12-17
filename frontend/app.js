@@ -11,7 +11,7 @@ const $api = async (path, options={}) => {
   if (!response.ok) throw new Error(body.detail || ("Request failed ("+response.status+")"));
   return body;
 };
-const esc = value => String(value ?? "");
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function showNotice(message, error=false) {
   const el=$("projectNotice"); if(!el)return;
   el.textContent=message; el.classList.toggle("error",error);
@@ -118,7 +118,7 @@ async function loadTables() {
     else await selectTable(state.tables[0].name);
   } catch(e){$("tableList").innerHTML='<div class="error-text">'+e.message+'</div>';showTableEmpty();}
 }
-function showTableEmpty(){$(".table-empty").hidden=false;$("tableDetail").hidden=true;}
+function showTableEmpty(){document.querySelector(".table-empty").hidden=false;$("tableDetail").hidden=true;}
 async function selectTable(name) {
   const table=state.tables.find(t=>t.name===name);if(!table)return;
   state.table=table;state.columns=table.columns;state.offset=0;
@@ -138,7 +138,12 @@ async function loadRows() {
 }
 function renderGrid() {
   const primary=state.table.primary_key||[];
-  $("gridHead").innerHTML="<tr>"+state.columns.map(c=>'<th><span>'+esc(c.name)+'</span><small>'+esc(c.type)+'</small></th>').join("")+(primary.length===1?"<th>Actions</th>":"")+"</tr>";
+  $("gridHead").innerHTML="<tr>"+state.columns.map(c=>'<th><div class="column-heading"><span>'+esc(c.name)+'</span><div><button class="edit-column" title="Edit column">✎</button><button class="drop-column" title="Drop column">×</button></div></div><small>'+esc(c.type)+'</small></th>').join("")+(primary.length===1?"<th>Actions</th>":"")+"</tr>";
+  $("gridHead").querySelectorAll("th").forEach((th,index)=>{
+    const column=state.columns[index];if(!column)return;
+    th.querySelector(".edit-column").onclick=()=>alterColumn(column);
+    th.querySelector(".drop-column").onclick=()=>dropColumn(column);
+  });
   if(!state.rows.length){$("gridBody").innerHTML='<tr><td class="muted" colspan="'+(state.columns.length+(primary.length===1?1:0))+'">No rows found. Insert your first row.</td></tr>';}
   else {
     $("gridBody").innerHTML=state.rows.map((row,index)=>"<tr>"+state.columns.map(c=>'<td><span class="cell-value"></span></td>').join("")+(primary.length===1?'<td class="row-actions"><button class="edit-row secondary">Edit</button><button class="delete-row danger-button">Delete</button></td>':"")+"</tr>").join("");
@@ -165,6 +170,25 @@ $("deleteTableButton").onclick=async()=>{
   try{await $api("/api/projects/"+state.project.id+"/database/tables/"+encodeURIComponent(state.table.name),{method:"DELETE"});state.table=null;await loadTables();}catch(e){alert(e.message);}
 };
 $("addColumnButton").onclick=()=>dialogs.columnDialog.showModal();
+async function alterColumn(column){
+  const newName=prompt("Nama kolom:",column.name);if(newName===null)return;
+  const newType=prompt("Tipe baru (kosong = tidak diubah):", "");
+  if(newType===null)return;
+  const nullable=prompt("Nullable? ketik true / false (kosong = tidak diubah):","");
+  if(nullable===null)return;
+  const payload={};
+  if(newName.trim()!==column.name)payload.new_name=newName.trim();
+  if(newType.trim())payload.type=newType.trim().toLowerCase();
+  if(nullable.trim()){if(!["true","false"].includes(nullable.trim().toLowerCase())){alert("Isi nullable dengan true atau false.");return;}payload.nullable=nullable.trim().toLowerCase()==="true";}
+  if(!Object.keys(payload).length)return;
+  try{await $api("/api/projects/"+state.project.id+"/database/tables/"+encodeURIComponent(state.table.name)+"/columns/"+encodeURIComponent(column.name),{method:"PATCH",body:JSON.stringify(payload)});await loadTables();}
+  catch(e){alert(e.message);}
+}
+async function dropColumn(column){
+  if(!confirm('Drop column "'+column.name+'"? Data pada kolom ini akan hilang.'))return;
+  try{await $api("/api/projects/"+state.project.id+"/database/tables/"+encodeURIComponent(state.table.name)+"/columns/"+encodeURIComponent(column.name),{method:"DELETE"});await loadTables();}
+  catch(e){alert(e.message);}
+}
 $("cancelColumn").onclick=()=>dialogs.columnDialog.close();
 $("columnForm").onsubmit=async e=>{
   e.preventDefault();const button=e.submitter;setBusy(button,true,"Adding…");
