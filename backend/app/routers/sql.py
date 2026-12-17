@@ -45,12 +45,12 @@ def validate_query(query: str, schema: str) -> exp.Expression:
         raise HTTPException(status_code=403, detail="This SQL statement type is not allowed")
     if isinstance(statement, exp.Create):
         kind = str(statement.args.get("kind", "")).upper()
-        if kind not in {"TABLE", "INDEX"}:
-            raise HTTPException(status_code=403, detail="Only CREATE TABLE and CREATE INDEX are allowed")
+        if kind != "TABLE":
+            raise HTTPException(status_code=403, detail="Only CREATE TABLE is allowed")
     if isinstance(statement, exp.Drop):
         kind = str(statement.args.get("kind", "")).upper()
         if kind not in {"TABLE", "INDEX"}:
-            raise HTTPException(status_code=403, detail="Only DROP TABLE and DROP INDEX are allowed")
+            raise HTTPException(status_code=403, detail="Only DROP TABLE is allowed")
     if isinstance(statement, exp.Select) and statement.args.get("into") is not None:
         raise HTTPException(status_code=403, detail="SELECT INTO is not allowed")
     if re.match(r"^\\s*CREATE\\s+(TEMP|TEMPORARY|UNLOGGED)\\b", query, re.IGNORECASE):
@@ -66,6 +66,9 @@ def validate_query(query: str, schema: str) -> exp.Expression:
             raise HTTPException(status_code=403, detail="SQL can only access the selected project's schema")
         if table.name.lower().startswith(("pg_", "sql_")):
             raise HTTPException(status_code=403, detail="System tables are not accessible")
+    for dot in statement.find_all(exp.Dot):
+        if isinstance(dot.expression, exp.Func):
+            raise HTTPException(status_code=403, detail="Schema-qualified function calls are not allowed")
     for function in statement.find_all(exp.Func):
         name = (function.name or function.sql_name() or "").upper()
         if name in BLOCKED_FUNCTIONS or name.startswith("PG_READ_") or name.startswith("PG_ADVISORY_") or name.startswith("LO_") or name.startswith("PG_LS_") or name.startswith("PG_LOG_"):
