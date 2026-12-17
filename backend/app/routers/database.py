@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -102,6 +103,26 @@ class CreateTableInput(BaseModel):
 class AddColumnInput(ColumnInput):
     pass
 
+class AlterColumnInput(BaseModel):
+    new_name: str | None = Field(default=None, min_length=1, max_length=63)
+    type: str | None = None
+    nullable: bool | None = None
+
+    @field_validator("new_name")
+    @classmethod
+    def check_new_name(cls, value: str | None) -> str | None:
+        return valid_identifier(value, "Column name") if value is not None else None
+
+    @field_validator("type")
+    @classmethod
+    def check_alter_type(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.lower().strip()
+        if value not in TYPE_MAP:
+            raise ValueError("Unsupported column type")
+        return value
+
 class RowInput(BaseModel):
     data: dict[str, Any]
 
@@ -119,6 +140,27 @@ def column_type(type_name: str):
     if type_name == "timestamp":
         return cls(timezone=True)
     return cls()
+
+def normalize_data(table: Table, data: dict[str, Any]) -> dict[str, Any]:
+    normalized = {}
+    for name, value in data.items():
+        column = table.c[name]
+        if value is not None and isinstance(column.type, PGUUID):
+            value = UUID(str(value))
+        elif value is not None and isinstance(column.type, JSONB) and isinstance(value, str):
+            value = json.loads(value)
+        normalized[name] = value
+    return normalized
+
+def parse_row_id(column: Column, value: str):
+    try:
+        if isinstance(column.type, PGUUID):
+            return UUID(value)
+        if isinstance(column.type, (Integer, BigInteger)):
+            return int(value)
+        return value
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="Invalid primary key value")
 
 def json_value(value: Any) -> Any:
     if isinstance(value, (datetime, date)):
@@ -172,7 +214,7 @@ def create_table(project_id: UUID, payload: CreateTableInput, db: Session = Depe
     schema = ensure_schema(db, project_id)
     metadata = MetaData()
     columns = [
-        Column(item.name, column_type(item.type), nullable=item.nullable and not item.primary_key, primary_key=item.primary_key)
+        Column(item.name, column_type(item.type), nullable=item.nullable and not item.primary_key, primary_key=item.primary_key, server_default=text("gen_random_uuid()") if item.primary_key and item.type == "uuid" else None)
         for item in payload.columns
     ]
     table = Table(payload.name, metadata, *columns, schema=schema)
@@ -219,6 +261,42 @@ def add_column(project_id: UUID, table_name: str, payload: AddColumnInput, db: S
         raise HTTPException(status_code=400, detail="Could not add column")
     return {"name": payload.name, "type": payload.type, "nullable": payload.nullable}
 
+@router.patch("/tables/{table_name}/columns/{column_name}")
+def alter_column(project_id: UUID, table_name: str, column_name: str, payload: AlterColumnInput, db: Session = Depends(get_db)):
+    get_project(db, project_id)
+    schema = schema_for(project_id)
+    valid_identifier(table_name, "Table name")
+    valid_identifier(column_name, "Column name")
+    table = get_table(db, schema, table_name)
+    if column_name not in table.c:
+        raise HTTPException(status_code=404, detail="Column not found")
+    if payload.new_name is None and payload.type is None and payload.nullable is None:
+        raise HTTPException(status_code=422, detail="No column changes were supplied")
+    try:
+        if payload.new_name and payload.new_name != column_name:
+            db.execute(text(f'ALTER TABLE "{schema}"."{table_name}" RENAME COLUMN "{column_name}" TO "{payload.new_name}"'))
+            column_name = payload.new_name
+        if payload.type:
+            sql_type = {
+                "text": "TEXT", "varchar": "VARCHAR(255)", "integer": "INTEGER",
+                "bigint": "BIGINT", "boolean": "BOOLEAN", "date": "DATE",
+                "timestamp": "TIMESTAMP WITH TIME ZONE", "time": "TIME",
+                "numeric": "NUMERIC(18,4)", "double precision": "DOUBLE PRECISION",
+                "jsonb": "JSONB", "uuid": "UUID",
+            }[payload.type]
+            db.execute(text(f'ALTER TABLE "{schema}"."{table_name}" ALTER COLUMN "{column_name}" TYPE {sql_type} USING "{column_name}"::{sql_type}'))
+        if payload.nullable is not None:
+            action = "DROP NOT NULL" if payload.nullable else "SET NOT NULL"
+            db.execute(text(f'ALTER TABLE "{schema}"."{table_name}" ALTER COLUMN "{column_name}" {action}'))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Column change violates an existing data constraint")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Could not alter column")
+    return {"name": column_name, "type": payload.type, "nullable": payload.nullable}
+
 @router.delete("/tables/{table_name}/columns/{column_name}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_column(project_id: UUID, table_name: str, column_name: str, db: Session = Depends(get_db)):
     get_project(db, project_id)
@@ -264,7 +342,7 @@ def insert_row(project_id: UUID, table_name: str, payload: RowInput, db: Session
     if not payload.data or not set(payload.data).issubset(allowed):
         raise HTTPException(status_code=422, detail="Provide values for valid columns")
     try:
-        result = db.execute(table.insert().values(**payload.data).returning(*table.columns)).mappings().one()
+        result = db.execute(table.insert().values(**normalize_data(table, payload.data)).returning(*table.columns)).mappings().one()
         db.commit()
         return {"row": {k: json_value(v) for k, v in result.items()}}
     except IntegrityError:
@@ -282,7 +360,7 @@ def update_row(project_id: UUID, table_name: str, row_id: str, payload: RowUpdat
     if not payload.data or not set(payload.data).issubset({col.name for col in table.columns}):
         raise HTTPException(status_code=422, detail="Provide values for valid columns")
     try:
-        result = db.execute(table.update().where(key == row_id).values(**payload.data).returning(*table.columns)).mappings().first()
+        result = db.execute(table.update().where(key == parse_row_id(key, row_id)).values(**normalize_data(table, payload.data)).returning(*table.columns)).mappings().first()
         if result is None:
             db.rollback()
             raise HTTPException(status_code=404, detail="Row not found")
@@ -300,7 +378,7 @@ def delete_row(project_id: UUID, table_name: str, row_id: str, db: Session = Dep
     get_project(db, project_id)
     table = get_table(db, schema_for(project_id), table_name)
     key = primary_key(table)
-    result = db.execute(table.delete().where(key == row_id))
+    result = db.execute(table.delete().where(key == parse_row_id(key, row_id)))
     if result.rowcount == 0:
         db.rollback()
         raise HTTPException(status_code=404, detail="Row not found")
