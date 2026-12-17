@@ -39,7 +39,7 @@ def schema_for(project_id: UUID) -> str:
 def valid_identifier(value: str, label: str = "Identifier") -> str:
     if not IDENTIFIER.fullmatch(value or ""):
         raise HTTPException(status_code=422, detail=f"{label} must use letters, numbers and underscores, and start with a letter or underscore")
-    if value.startswith("pg_") or value.startswith("sql_"):
+    if value.lower().startswith(("pg_", "sql_")):
         raise HTTPException(status_code=422, detail="Reserved identifier prefix")
     return value
 
@@ -339,7 +339,7 @@ def insert_row(project_id: UUID, table_name: str, payload: RowInput, db: Session
     get_project(db, project_id)
     table = get_table(db, schema_for(project_id), table_name)
     allowed = {col.name for col in table.columns}
-    if not payload.data or not set(payload.data).issubset(allowed):
+    if not set(payload.data).issubset(allowed):
         raise HTTPException(status_code=422, detail="Provide values for valid columns")
     try:
         result = db.execute(table.insert().values(**normalize_data(table, payload.data)).returning(*table.columns)).mappings().one()
