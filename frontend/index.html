@@ -56,10 +56,7 @@
   </section>
   <section id="sqlEditor" class="workspace-content" hidden>
     <div class="sql-toolbar"><div><h2>SQL Editor</h2><p>Query berjalan dalam schema project yang sedang dipilih.</p></div><button id="runSQL" class="primary">▶ Run query <small>Ctrl + Enter</small></button></div>
-    <div class="sql-editor-panel panel"><div class="editor-top"><span><i></i><i></i><i></i> &nbsp; query.sql</span><span id="sqlSchemaLabel">project schema</span></div><textarea id="sqlInput" spellcheck="false" autocapitalize="off" autocomplete="off">SELECT table_name
-FROM information_schema.tables
-WHERE table_schema = current_schema()
-ORDER BY table_name;</textarea><div id="sqlMessage" class="sql-message">Ready · One statement per execution · 10s timeout</div></div>
+    <div class="sql-editor-panel panel"><div class="editor-top"><span><i></i><i></i><i></i> &nbsp; query.sql</span><span id="sqlSchemaLabel">project schema</span></div><textarea id="sqlInput" spellcheck="false" autocapitalize="off" autocomplete="off">SELECT current_schema() AS project_schema;</textarea><div id="sqlMessage" class="sql-message">Ready · One statement per execution · 10s timeout</div></div>
     <div class="panel sql-results"><div class="panel-head"><div><h2>Results</h2><p id="sqlResultMeta">Run a query to see results.</p></div><span id="sqlStatus" class="project-total">NO QUERY</span></div><div class="grid-wrap"><table class="data-grid"><thead id="sqlHead"></thead><tbody id="sqlBody"><tr><td class="muted">No results yet.</td></tr></tbody></table></div></div>
     <div class="panel query-history"><div class="panel-head"><div><h2>Query history</h2><p>Riwayat disimpan di browser perangkat ini.</p></div><button id="clearHistory" class="secondary">Clear</button></div><div id="historyList" class="history-list"><span class="muted">No recent queries.</span></div></div>
   </section>
