@@ -1,10 +1,75 @@
 <!doctype html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Cosmic Backend</title><link rel="stylesheet" href="/styles.css"></head>
-<body><aside class="sidebar" id="sidebar"><a class="brand" href="#"><b class="logo">C</b><span><strong>Cosmic</strong><small>BACKEND</small></span></a><p class="label">WORKSPACE</p><div class="workspace">◈ &nbsp; Personal workspace</div><p class="label">PLATFORM</p><nav><a class="active" href="#overview" data-nav="overview">▦ &nbsp; Overview</a><a href="#projects" data-nav="projects">◫ &nbsp; Projects</a></nav><p class="label">DEVELOP</p><nav><a class="disabled">▤ &nbsp; Table editor <small>SOON</small></a><a class="disabled">⌘ &nbsp; SQL editor <small>SOON</small></a><a class="disabled">♙ &nbsp; Authentication <small>SOON</small></a><a class="disabled">▧ &nbsp; Storage <small>SOON</small></a><a class="disabled">⌁ &nbsp; Realtime <small>SOON</small></a></nav><div class="account"><span class="avatar">A</span><span>Personal account<small>Administrator</small></span></div></aside>
-<main><header><button id="menuButton" class="icon mobile">☰</button><span id="breadcrumb">Workspace　/　<b>Overview</b></span><button id="settingsButton" class="icon">⚙</button></header><section class="page app-page active" id="overview" data-page="overview"><div class="heading"><div><small class="eyebrow">PERSONAL WORKSPACE</small><h1>Overview</h1><p>Kelola infrastruktur backend aplikasi Anda dari satu tempat.</p></div><button class="primary" id="newProjectButton">＋ New project</button></div>
-<section class="hero"><div><span class="pill">● YOUR BACKEND WORKSPACE</span><h2>Everything your app needs.<br><em>In one place.</em></h2><p>Database, authentication, storage, dan realtime dalam satu platform backend pribadi.</p><a href="#modules">Explore platform ↗</a></div><div class="orb"><i>C</i><b>DB</b><b>API</b><b>AUTH</b></div></section>
-<div class="section-title"><div><h2>Workspace summary</h2><p>Ringkasan resource saat ini.</p></div><small>UPDATED JUST NOW</small></div><div class="stats"><article><span>Projects</span><strong id="projectCount">0</strong><small>Project di workspace</small></article><article><span>Database</span><strong>—</strong><small>Belum dikonfigurasi</small></article><article><span>API requests</span><strong>—</strong><small>Menunggu API aktif</small></article><article><span>Storage</span><strong>—</strong><small>Belum dikonfigurasi</small></article></div>
-<div class="columns" id="modules"><section class="panel"><h2>Platform modules</h2><p>Komponen yang akan tersedia.</p><div class="module"><b>▤</b><span>PostgreSQL Database<small>Database and schema management</small></span><i>FOUNDATION</i></div><div class="module"><b>♙</b><span>Authentication<small>User identity and access control</small></span><i>PLANNED</i></div><div class="module"><b>▧</b><span>Object Storage<small>File uploads and assets</small></span><i>PLANNED</i></div><div class="module"><b>⌁</b><span>Realtime<small>Live events and database changes</small></span><i>PLANNED</i></div></section></div>
-<div class="connection"><span><b>Backend connection</b><small id="backendUrlLabel">Configure backend URL in Settings.</small></span><strong id="connectionState">● Not configured</strong></div><footer>Cosmic Backend <span>Personal infrastructure · Phase 1</span></footer></section><section class="page app-page" id="projectsPage" data-page="projects" hidden><div class="heading"><div><small class="eyebrow">WORKSPACE MANAGEMENT</small><h1>Projects</h1><p>Kelola seluruh project backend pribadi Anda.</p></div><button class="primary" id="addProjectButton">＋ New project</button></div><section class="panel projects-panel"><div class="panel-head"><div><h2>Your projects</h2><p>Project backend pribadi Anda.</p></div><span id="projectPageCount" class="project-total">0 PROJECTS</span></div><div id="projectNotice" class="notice" role="status" aria-live="polite"></div><div id="projectList" class="empty"><b>◫</b><strong>Belum ada project</strong><p>Buat project pertama untuk memulai.</p><button id="emptyCreateButton">Create a project</button></div></section><footer>Cosmic Backend <span>Project management</span></footer></section></main>
-<dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Backend API sudah ditetapkan untuk workspace pribadi ini.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Akses admin dikelola otomatis oleh server. Tidak perlu memasukkan token.</small><div class="actions"><button value="cancel">Cancel</button><button id="saveSettings" value="save" class="primary">Save settings</button></div></form></dialog>
-<dialog id="projectDialog"><form id="projectForm"><h2>Create project</h2><p>Tambahkan project ke workspace.</p><label>Project name<input id="projectName" required maxlength="40" placeholder="My application"></label><label>Region<select id="projectRegion"><option>Asia Pacific</option><option>United States</option><option>Europe</option></select></label><div class="actions"><button type="button" id="cancelProject">Cancel</button><button class="primary" type="submit">Create project</button></div></form></dialog><script src="/app.js"></script></body></html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909"><title>Cosmic Backend</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#overview"><b class="logo">C</b><span><strong>Cosmic</strong><small>BACKEND</small></span></a>
+  <p class="label">WORKSPACE</p><div class="workspace">◈ &nbsp; Personal workspace</div>
+  <p class="label">PLATFORM</p><nav>
+    <a class="active" href="#overview" data-nav="overview">▦ &nbsp; Overview</a>
+    <a href="#projects" data-nav="projects">◫ &nbsp; Projects</a>
+  </nav>
+  <p class="label">DEVELOP</p><nav>
+    <a href="#workspace" data-nav="tables" class="requires-project">▤ &nbsp; Table editor</a>
+    <a href="#workspace" data-nav="sql" class="requires-project">⌘ &nbsp; SQL editor</a>
+    <a class="disabled" aria-disabled="true">♙ &nbsp; Authentication <small>SOON</small></a>
+    <a class="disabled" aria-disabled="true">▧ &nbsp; Storage <small>SOON</small></a>
+    <a class="disabled" aria-disabled="true">⌁ &nbsp; Realtime <small>SOON</small></a>
+  </nav>
+  <div class="account"><span class="avatar">A</span><span>Personal account<small>Administrator</small></span></div>
+</aside>
+<main>
+<header><button id="menuButton" class="icon mobile" aria-label="Open navigation">☰</button><span id="breadcrumb">Workspace　/　<b>Overview</b></span><button id="settingsButton" class="icon" aria-label="Settings">⚙</button></header>
+<section class="page app-page active" id="overviewPage" data-page="overview">
+  <div class="heading"><div><small class="eyebrow">PERSONAL WORKSPACE</small><h1>Overview</h1><p>Kelola infrastruktur backend aplikasi Anda dari satu tempat.</p></div><button class="primary" id="newProjectButton">＋ New project</button></div>
+  <section class="hero"><div><span class="pill">● YOUR BACKEND WORKSPACE</span><h2>Everything your app needs.<br><em>In one place.</em></h2><p>Database, authentication, storage, dan realtime dalam satu platform backend pribadi.</p><a href="#projects" data-go="projects">Explore projects ↗</a></div><div class="orb"><i>C</i><b>DB</b><b>API</b><b>AUTH</b></div></section>
+  <div class="section-title"><div><h2>Workspace summary</h2><p>Ringkasan resource saat ini.</p></div><small>LIVE DATA</small></div>
+  <div class="stats"><article><span>Projects</span><strong id="projectCount">0</strong><small>Project di workspace</small></article><article><span>Database schemas</span><strong id="schemaCount">—</strong><small>Isolated per project</small></article><article><span>API requests</span><strong>—</strong><small>Usage analytics planned</small></article><article><span>Storage</span><strong>—</strong><small>Belum dikonfigurasi</small></article></div>
+  <div class="columns"><section class="panel"><h2>Platform modules</h2><p>Komponen backend Cosmic.</p><div class="module"><b>▤</b><span>PostgreSQL Database<small>Project-isolated schemas and table tools</small></span><i>ACTIVE</i></div><div class="module"><b>⌘</b><span>SQL Editor<small>Run project-scoped SQL queries</small></span><i>ACTIVE</i></div><div class="module"><b>♙</b><span>Authentication<small>User identity and access control</small></span><i>PLANNED</i></div><div class="module"><b>▧</b><span>Object Storage<small>File uploads and assets</small></span><i>PLANNED</i></div></section></div>
+  <div class="connection"><span><b>Backend connection</b><small id="backendUrlLabel">Checking backend…</small></span><strong id="connectionState">● Checking</strong></div>
+  <footer>Cosmic Backend <span>Personal infrastructure · Phase 3</span></footer>
+</section>
+<section class="page app-page" id="projectsPage" data-page="projects" hidden>
+  <div class="heading"><div><small class="eyebrow">WORKSPACE MANAGEMENT</small><h1>Projects</h1><p>Setiap project memiliki schema PostgreSQL terpisah.</p></div><button class="primary" id="addProjectButton">＋ New project</button></div>
+  <section class="panel projects-panel"><div class="panel-head"><div><h2>Your projects</h2><p>Project backend pribadi Anda.</p></div><span id="projectPageCount" class="project-total">0 PROJECTS</span></div><div id="projectNotice" class="notice" role="status" aria-live="polite"></div><div id="projectList" class="empty"><b>◫</b><strong>Loading projects…</strong></div></section>
+  <footer>Cosmic Backend <span>Project management</span></footer>
+</section>
+<section class="page app-page" id="workspacePage" data-page="workspace" hidden>
+  <div class="heading workspace-heading"><div><small class="eyebrow">PROJECT DATABASE</small><h1 id="workspaceProjectName">Project</h1><p id="workspaceProjectMeta">PostgreSQL · Isolated schema</p></div><button id="backProjects" class="secondary">← All projects</button></div>
+  <div class="workspace-tabs"><button class="tab active" data-tab="tables">▤ Table editor</button><button class="tab" data-tab="sql">⌘ SQL editor</button><span id="schemaBadge" class="schema-badge">SCHEMA</span></div>
+  <section id="tableEditor" class="workspace-content">
+    <div class="database-layout">
+      <aside class="table-sidebar panel"><div class="panel-head"><div><h2>Tables</h2><p id="tableCount">0 tables</p></div><button id="createTableButton" class="small-primary">＋</button></div><div id="tableList" class="table-list"><div class="muted">Loading tables…</div></div></aside>
+      <section class="table-main panel"><div class="table-empty"><b>▤</b><strong>Select a table</strong><p>Pilih tabel dari daftar atau buat tabel baru.</p><button id="createFirstTable" class="primary">＋ Create table</button></div>
+        <div id="tableDetail" hidden>
+          <div class="table-toolbar"><div><small class="eyebrow">TABLE</small><h2 id="activeTableName">table_name</h2><p id="activeTableMeta">0 columns</p></div><div class="toolbar-actions"><button id="addColumnButton" class="secondary">＋ Column</button><button id="addRowButton" class="primary">＋ Insert row</button><button id="deleteTableButton" class="danger-button">Delete table</button></div></div>
+          <div class="table-search"><input id="rowSearch" type="search" placeholder="Search rows…"><button id="refreshRows" class="secondary">↻ Refresh</button></div>
+          <div class="grid-wrap"><table class="data-grid"><thead id="gridHead"></thead><tbody id="gridBody"></tbody></table></div>
+          <div class="pagination"><span id="rowSummary">0 rows</span><div><button id="prevRows" class="secondary">←</button><button id="nextRows" class="secondary">→</button></div></div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section id="sqlEditor" class="workspace-content" hidden>
+    <div class="sql-toolbar"><div><h2>SQL Editor</h2><p>Query berjalan dalam schema project yang sedang dipilih.</p></div><button id="runSQL" class="primary">▶ Run query <small>Ctrl + Enter</small></button></div>
+    <div class="sql-editor-panel panel"><div class="editor-top"><span><i></i><i></i><i></i> &nbsp; query.sql</span><span id="sqlSchemaLabel">project schema</span></div><textarea id="sqlInput" spellcheck="false" autocapitalize="off" autocomplete="off">SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = current_schema()
+ORDER BY table_name;</textarea><div id="sqlMessage" class="sql-message">Ready · One statement per execution · 10s timeout</div></div>
+    <div class="panel sql-results"><div class="panel-head"><div><h2>Results</h2><p id="sqlResultMeta">Run a query to see results.</p></div><span id="sqlStatus" class="project-total">NO QUERY</span></div><div class="grid-wrap"><table class="data-grid"><thead id="sqlHead"></thead><tbody id="sqlBody"><tr><td class="muted">No results yet.</td></tr></tbody></table></div></div>
+    <div class="panel query-history"><div class="panel-head"><div><h2>Query history</h2><p>Riwayat disimpan di browser perangkat ini.</p></div><button id="clearHistory" class="secondary">Clear</button></div><div id="historyList" class="history-list"><span class="muted">No recent queries.</span></div></div>
+  </section>
+  <footer>Cosmic Backend <span id="workspaceFooter">Project database</span></footer>
+</section>
+</main>
+<dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Backend API dan akses admin dikelola otomatis oleh server.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Admin token tidak pernah disimpan di browser.</small><div class="actions"><button value="cancel">Close</button></div></form></dialog>
+<dialog id="projectDialog"><form id="projectForm"><h2>Create project</h2><p>Project baru akan mendapatkan schema database terisolasi.</p><label>Project name<input id="projectName" required maxlength="40" placeholder="My application"></label><label>Region<select id="projectRegion"><option>Asia Pacific</option><option>United States</option><option>Europe</option></select></label><div class="actions"><button type="button" id="cancelProject" class="secondary">Cancel</button><button class="primary" type="submit">Create project</button></div></form></dialog>
+<dialog id="tableDialog"><form id="tableForm"><h2>Create table</h2><p>Buat tabel di schema project aktif.</p><label>Table name<input id="newTableName" required maxlength="63" placeholder="customers"></label><div class="form-row"><label>First column<input id="newColumnName" required maxlength="63" value="id"></label><label>Type<select id="newColumnType"><option value="uuid">UUID</option><option value="text">Text</option><option value="integer">Integer</option><option value="bigint">Bigint</option><option value="boolean">Boolean</option><option value="numeric">Numeric</option><option value="date">Date</option><option value="timestamp">Timestamp</option><option value="jsonb">JSONB</option></select></label></div><label class="check-label"><input id="newColumnPrimary" type="checkbox" checked> Primary key</label><div class="actions"><button type="button" class="secondary" id="cancelTable">Cancel</button><button type="submit" class="primary">Create table</button></div></form></dialog>
+<dialog id="columnDialog"><form id="columnForm"><h2>Add column</h2><p>Add a column to the selected table.</p><label>Column name<input id="columnName" required maxlength="63" placeholder="email"></label><label>Type<select id="columnType"><option value="text">Text</option><option value="varchar">Varchar</option><option value="integer">Integer</option><option value="bigint">Bigint</option><option value="boolean">Boolean</option><option value="numeric">Numeric</option><option value="double precision">Double precision</option><option value="date">Date</option><option value="timestamp">Timestamp</option><option value="time">Time</option><option value="jsonb">JSONB</option><option value="uuid">UUID</option></select></label><label class="check-label"><input id="columnNullable" type="checkbox" checked> Nullable</label><div class="actions"><button type="button" class="secondary" id="cancelColumn">Cancel</button><button type="submit" class="primary">Add column</button></div></form></dialog>
+<dialog id="rowDialog"><form id="rowForm"><h2 id="rowDialogTitle">Insert row</h2><p>Isi nilai untuk kolom tabel.</p><div id="rowFields" class="row-fields"></div><div class="actions"><button type="button" class="secondary" id="cancelRow">Cancel</button><button type="submit" class="primary">Save row</button></div></form></dialog>
+<script src="/app.js"></script>
+</body></html>
