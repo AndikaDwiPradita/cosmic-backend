@@ -4,7 +4,8 @@ const state = { projects: [], project: null, tab: "tables", tables: [], table: n
 const dialogs = ["settingsDialog","projectDialog","tableDialog","columnDialog","rowDialog"].reduce((o,id)=>(o[id]=$(id),o),{});
 const $api = async (path, options={}) => {
   const headers = {"Content-Type":"application/json", ...(options.headers||{})};
-  const response = await fetch(path, {...options, headers});
+  const proxyUrl = "/api/proxy?path=" + encodeURIComponent(path);
+  const response = await fetch(proxyUrl, {...options, headers});
   if (response.status === 204) return null;
   let body = {};
   try { body = await response.json(); } catch {}
