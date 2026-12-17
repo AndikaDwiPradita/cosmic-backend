@@ -244,6 +244,22 @@ $("refreshRows").onclick=loadRows;
 let searchTimer;
 $("rowSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.search=$("rowSearch").value.trim();state.offset=0;loadRows();},350);});
 
+function highlightSQL(){
+  const source=$("sqlInput").value;
+  const pattern=/'(?:''|[^'])*'|"(?:""|[^"])*"|\\b(?:SELECT|FROM|WHERE|AND|OR|NOT|NULL|IS|IN|LIKE|ILIKE|AS|ON|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER|BY|GROUP|HAVING|LIMIT|OFFSET|INSERT|INTO|VALUES|UPDATE|SET|DELETE|RETURNING|CREATE|TABLE|DROP|TRUNCATE|PRIMARY|KEY|FOREIGN|REFERENCES|DEFAULT|UNIQUE|ALTER|ADD|COLUMN|CASCADE|ASC|DESC|DISTINCT|COUNT|SUM|AVG|MIN|MAX|TRUE|FALSE|CURRENT_SCHEMA)\\b|\\b\\d+(?:\\.\\d+)?\\b/gi;
+  let html="",last=0;
+  for(const match of source.matchAll(pattern)){
+    html+=esc(source.slice(last,match.index));
+    const token=match[0];
+    const kind=token.startsWith("'")?"sql-string":token.startsWith('"')?"sql-identifier":/^\\d/.test(token)?"sql-number":"sql-keyword";
+    html+='<span class="'+kind+'">'+esc(token)+'</span>';
+    last=match.index+token.length;
+  }
+  html+=esc(source.slice(last));
+  $("sqlHighlightCode").innerHTML=html||" ";
+  $("sqlHighlight").scrollTop=$("sqlInput").scrollTop;
+  $("sqlHighlight").scrollLeft=$("sqlInput").scrollLeft;
+}
 function historyKey(){return "cosmic_sql_history_"+(state.project?.id||"none");}
 function readHistory(){try{return JSON.parse(localStorage.getItem(historyKey())||"[]");}catch{return [];}}
 function saveHistory(query,success){try{const items=readHistory().filter(x=>x.query!==query);items.unshift({query,success,at:new Date().toISOString()});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,20)));}catch{}renderHistory();}
@@ -251,7 +267,7 @@ function renderHistory(){
   const items=readHistory(),el=$("historyList");if(!el)return;
   if(!items.length){el.innerHTML='<span class="muted">No recent queries.</span>';return;}
   el.innerHTML=items.map((item,i)=>'<button class="history-item" data-index="'+i+'"><span class="history-dot '+(item.success?"ok":"bad")+'"></span><code></code><small></small></button>').join("");
-  el.querySelectorAll(".history-item").forEach((button,i)=>{button.querySelector("code").textContent=items[i].query.replace(/\s+/g," ").slice(0,120);button.querySelector("small").textContent=new Date(items[i].at).toLocaleString("id-ID");button.onclick=()=>$("sqlInput").value=items[i].query;});
+  el.querySelectorAll(".history-item").forEach((button,i)=>{button.querySelector("code").textContent=items[i].query.replace(/\s+/g," ").slice(0,120);button.querySelector("small").textContent=new Date(items[i].at).toLocaleString("id-ID");button.onclick=()=>{$("sqlInput").value=items[i].query;highlightSQL();};});
 }
 $("clearHistory").onclick=()=>{try{localStorage.removeItem(historyKey());}catch{}renderHistory();};
 function renderSQLResult(data){
@@ -275,7 +291,7 @@ async function runSQL(){
 }
 $("runSQL").onclick=runSQL;
 $("sqlInput").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runSQL();}});
-$("sqlInput").addEventListener("input",()=>$("sqlMessage").classList.remove("error"));
+$("sqlInput").addEventListener("input",()=>{$("sqlMessage").classList.remove("error");highlightSQL();});\n$("sqlInput").addEventListener("scroll",()=>{ $("sqlHighlight").scrollTop=$("sqlInput").scrollTop; $("sqlHighlight").scrollLeft=$("sqlInput").scrollLeft; });
 
 async function checkBackend(){
   const stateEl=$("connectionState"),url=API_BASE_URL;$("backendUrlLabel").textContent=url;stateEl.textContent="● Checking";
