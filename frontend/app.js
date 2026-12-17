@@ -45,6 +45,7 @@ function setWorkspaceTab(tab) {
 }
 function openProject(project) {
   state.project=project;
+  setWorkspaceTab(state.tab);
   try{localStorage.setItem("cosmic_backend_active_project",project.id);}catch{}
   $("workspaceProjectName").textContent=project.name;
   $("workspaceProjectMeta").textContent=project.region+" · PostgreSQL isolated schema";
@@ -263,7 +264,7 @@ function renderSQLResult(data){
 async function runSQL(){
   if(!state.project)return;
   const query=$("sqlInput").value.trim();if(!query)return;
-  const button=$("runSQL");setBusy(button,true,"Running…");$("sqlMessage").textContent="Executing query…";$("sqlStatus").textContent="RUNNING";$("sqlStatus").classList.remove("success");
+  const button=$("runSQL");setBusy(button,true,"Running…");$("sqlMessage").textContent="Executing query…";$("sqlMessage").classList.remove("error");$("sqlStatus").textContent="RUNNING";$("sqlStatus").classList.remove("success");
   try{
     const data=await $api("/api/projects/"+state.project.id+"/sql/query",{method:"POST",body:JSON.stringify({query})});
     renderSQLResult(data);$("sqlMessage").textContent="Query executed successfully · "+(data.schema||"project schema");saveHistory(query,true);
