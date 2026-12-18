@@ -105,7 +105,7 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 3. Table editor and SQL editor (complete)
 4. Authentication and authorization (implemented and deployed)
 5. REST API and API keys (implemented and deployed)
-6. Object storage (implementation in progress)
+6. Object storage (implemented and deployed; provider credentials required for file operations)
 7. Realtime
 8. Edge functions
 9. Monitoring, backups, and security hardening
