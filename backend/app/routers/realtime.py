@@ -2,7 +2,7 @@ import asyncio
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import psycopg
@@ -54,7 +54,7 @@ def authenticate_realtime_key(project_id: UUID, raw_key: str) -> tuple[bool, boo
             return False, False
         expired_window = or_(
             ProjectAPIKey.window_started_at.is_(None),
-            ProjectAPIKey.window_started_at <= now.replace(second=0, microsecond=0),
+            ProjectAPIKey.window_started_at <= now - timedelta(minutes=1),
         )
         result = db.execute(
             update(ProjectAPIKey)
