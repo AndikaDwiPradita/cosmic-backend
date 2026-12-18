@@ -174,3 +174,38 @@ def test_project_member_role_management(client):
     assert client.delete(f"/api/projects/{project_id}/members/{admin_member_id}", headers=auth_headers(admin)).status_code == 403
     assert client.delete(f"/api/projects/{project_id}/members/{admin_member_id}", headers=auth_headers(owner)).status_code == 204
     assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(owner)).status_code == 204
+
+def test_password_change_revokes_all_existing_tokens(client):
+    register(client, "password-change@example.com")
+    login = client.post("/api/auth/login", json={
+        "email": "password-change@example.com",
+        "password": "a-very-strong-password",
+    })
+    assert login.status_code == 200
+    old_access = login.json()["access_token"]
+    old_refresh = login.cookies.get("cosmic_refresh")
+    changed = client.post(
+        "/api/auth/password",
+        headers={"Authorization": "Bearer " + old_access},
+        cookies=login.cookies,
+        json={"current_password": "a-very-strong-password", "new_password": "another-strong-password"},
+    )
+    assert changed.status_code == 204
+    assert client.get("/api/auth/me", headers={"Authorization": "Bearer " + old_access}).status_code == 401
+    assert client.post("/api/auth/refresh", cookies={"cosmic_refresh": old_refresh}).status_code == 401
+    assert client.post("/api/auth/login", json={
+        "email": "password-change@example.com", "password": "a-very-strong-password"
+    }).status_code == 401
+    new_login = client.post("/api/auth/login", json={
+        "email": "password-change@example.com", "password": "another-strong-password"
+    })
+    assert new_login.status_code == 200
+
+def test_login_rate_limit_returns_429(client):
+    register(client, "rate-limit@example.com")
+    payload = {"email": "rate-limit@example.com", "password": "incorrect-password"}
+    for _ in range(5):
+        assert client.post("/api/auth/login", json=payload).status_code == 401
+    limited = client.post("/api/auth/login", json=payload)
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "900"
