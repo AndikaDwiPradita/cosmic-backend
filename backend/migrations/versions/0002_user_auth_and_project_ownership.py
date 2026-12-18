@@ -3,6 +3,7 @@
 This migration intentionally removes only project schemas whose names are derived
 from rows in public.projects, then clears those explicitly designated test projects.
 """
+import os
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
@@ -15,6 +16,15 @@ depends_on = None
 def upgrade():
     bind = op.get_bind()
     project_rows = bind.execute(sa.text("SELECT id FROM public.projects")).fetchall()
+
+    # Production must opt in explicitly before this one-time cleanup can run.
+    # Empty test databases do not need this flag.
+    if project_rows and os.getenv("COSMIC_ALLOW_TEST_PROJECT_CLEANUP", "").lower() != "true":
+        raise RuntimeError(
+            "Phase 4 migration would remove existing project test data. "
+            "Set COSMIC_ALLOW_TEST_PROJECT_CLEANUP=true only after confirming a database backup."
+        )
+
     for row in project_rows:
         project_id = row[0]
         schema_name = "project_" + project_id.hex
