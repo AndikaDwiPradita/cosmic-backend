@@ -25,14 +25,13 @@ class APIKeyCreate(BaseModel):
     rate_limit_per_minute: int = Field(default=120, ge=1, le=6000)
     expires_in_days: int | None = Field(default=None, ge=1, le=3650)
 
-    @staticmethod
-    def validate_scopes(value):
+    @field_validator("scopes")
+    @classmethod
+    def validate_scopes(cls, value):
         if not value or len(set(value)) != len(value) or not set(value).issubset({"read", "write"}):
             raise ValueError("Scopes must contain read and/or write")
         return value
 
-    from pydantic import field_validator
-    _scopes = field_validator("scopes")(validate_scopes)
 
 def _role(project_id: UUID, user: User, db: Session):
     return require_project_role(project_id, user, db, {"Owner", "Admin"})
@@ -101,10 +100,10 @@ def authenticate_api_key(request: Request, project_id: UUID, x_api_key: str | No
     if required not in key.scopes.split(","):
         raise HTTPException(status_code=403, detail=f"API key does not have {required} scope")
     # Atomic fixed-window counter; concurrent requests cannot bypass the configured limit.
-    reset = (key.window_started_at is None) or (key.window_started_at <= now - timedelta(minutes=1))
+    expired_window = or_(ProjectAPIKey.window_started_at.is_(None), ProjectAPIKey.window_started_at <= now - timedelta(minutes=1))
     stmt = update(ProjectAPIKey).where(ProjectAPIKey.id == key.id).values(
-        window_started_at=case((reset, now), else_=ProjectAPIKey.window_started_at),
-        request_count=case((reset, 1), else_=ProjectAPIKey.request_count + 1),
+        window_started_at=case((expired_window, now), else_=ProjectAPIKey.window_started_at),
+        request_count=case((expired_window, 1), else_=ProjectAPIKey.request_count + 1),
         last_used_at=now,
     ).returning(ProjectAPIKey.request_count, ProjectAPIKey.rate_limit_per_minute)
     count, maximum = db.execute(stmt).one()
@@ -158,7 +157,19 @@ def rest_insert(project_id: UUID, table_name: str, payload: dict[str, Any], key:
         db.rollback()
         raise HTTPException(status_code=409, detail="Row violates a database constraint")
 
-def _parse_primary_key(column, value: str):\n    from sqlalchemy import BigInteger, Integer\n    from sqlalchemy.dialects.postgresql import UUID as PGUUID\n    try:\n        if isinstance(column.type, PGUUID):\n            return UUID(value)\n        if isinstance(column.type, (Integer, BigInteger)):\n            return int(value)\n        return value\n    except (ValueError, TypeError):\n        raise HTTPException(status_code=422, detail="Invalid primary key value")\n\ndef _primary_key(table: Table):
+def _parse_primary_key(column, value: str):\n    from sqlalchemy import BigInteger, Integer\n    from sqlalchemy.dialects.postgresql import UUID as PGUUID\n    try:\n        if isinstance(column.type, PGUUID):\n            return UUID(value)\n        if isinstance(column.type, (Integer, BigInteger)):\n            return int(value)\n        return value\n    except (ValueError, TypeError):\n        raise HTTPException(status_code=422, detail="Invalid primary key value")\n\ndef _parse_primary_key(column, value: str):
+    from sqlalchemy import BigInteger, Integer
+    from sqlalchemy.dialects.postgresql import UUID as PGUUID
+    try:
+        if isinstance(column.type, PGUUID):
+            return UUID(value)
+        if isinstance(column.type, (Integer, BigInteger)):
+            return int(value)
+        return value
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="Invalid primary key value")
+
+def _primary_key(table: Table):
     columns = list(table.primary_key.columns)
     if len(columns) != 1:
         raise HTTPException(status_code=400, detail="REST update/delete requires exactly one primary key column")
