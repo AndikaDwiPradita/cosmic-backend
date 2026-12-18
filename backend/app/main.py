@@ -48,7 +48,6 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-AdminAccess = Annotated[None, Depends(require_admin_token)]
 DbSession = Annotated[Session, Depends(get_db)]
 
 app.include_router(auth_router)
@@ -73,7 +72,7 @@ def list_projects(user: CurrentUser, db: DbSession):
     member_ids = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
     return db.scalars(select(Project).where((Project.owner_id == user.id) | Project.id.in_(member_ids)).order_by(Project.created_at.desc())).all()
 
-@app.post("/api/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_token)])
+@app.post("/api/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(payload: ProjectCreate, user: CurrentUser, db: DbSession):
     project = Project(owner_id=user.id, name=payload.name, region=payload.region)
     try:
@@ -87,7 +86,7 @@ def create_project(payload: ProjectCreate, user: CurrentUser, db: DbSession):
         db.rollback()
         raise HTTPException(status_code=500, detail="Could not provision project database schema")
 
-@app.put("/api/projects/{project_id}", response_model=ProjectRead, dependencies=[Depends(require_admin_token)])
+@app.put("/api/projects/{project_id}", response_model=ProjectRead)
 def update_project(project_id: UUID, payload: ProjectUpdate, user: CurrentUser, db: DbSession):
     project = require_project_role(project_id, user, db, {"Owner", "Admin"})
     project.name = payload.name
@@ -96,7 +95,7 @@ def update_project(project_id: UUID, payload: ProjectUpdate, user: CurrentUser, 
     db.refresh(project)
     return project
 
-@app.delete("/api/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin_token)])
+@app.delete("/api/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(project_id: UUID, user: CurrentUser, db: DbSession):
     project = require_project_role(project_id, user, db, {"Owner"})
     try:

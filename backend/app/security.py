@@ -72,7 +72,8 @@ def require_project_role(project_id, user: User, db: Session, allowed: set[str] 
         raise HTTPException(status_code=403, detail="Insufficient project permissions")
     return project
 
-def require_project_access(project_id, user: CurrentUser, db: Session = Depends(get_db)):
-    return require_project_role(project_id, user, db)
+def require_project_access(request: Request, project_id, user: CurrentUser, db: Session = Depends(get_db)):
+    allowed = None if request.method in {"GET", "HEAD"} else {"Owner", "Admin", "Developer"}
+    return require_project_role(project_id, user, db, allowed)
 
 ProjectAccess = Annotated[Project, Depends(require_project_access)]
