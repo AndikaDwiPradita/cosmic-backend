@@ -23,6 +23,7 @@ from .routers.members import router as members_router
 from .routers.api import management as api_key_router, rest as rest_api_router
 from .routers.storage import management as storage_management_router, objects as storage_objects_router
 from .routers.realtime import router as realtime_router
+from .routers.functions import management as functions_management_router, invoke as functions_invoke_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -37,7 +38,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Cosmic Backend API",
     description="Personal Backend-as-a-Service API. Project-scoped REST endpoints use project API keys.",
-    version="0.6.0",
+    version="0.7.0",
     openapi_tags=[
         {"name": "API Keys", "description": "Create, inspect, and revoke project API keys. Secrets are shown only once."},
         {"name": "Auto-generated REST API", "description": "Project-scoped REST data API authenticated with x-api-key."},
@@ -64,6 +65,8 @@ app.include_router(rest_api_router)
 app.include_router(storage_management_router)
 app.include_router(storage_objects_router)
 app.include_router(realtime_router)
+app.include_router(functions_management_router)
+app.include_router(functions_invoke_router)
 
 @app.middleware("http")
 async def record_api_usage(request: Request, call_next):
