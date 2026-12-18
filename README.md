@@ -106,7 +106,7 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 4. Authentication and authorization (implemented and deployed)
 5. REST API and API keys (implemented and deployed)
 6. Object storage (implemented and deployed; provider credentials required for file operations)
-7. Realtime
+7. Realtime (implemented; deployment pending)
 8. Edge functions
 9. Monitoring, backups, and security hardening
 
@@ -133,3 +133,17 @@ Configure these backend-only environment variables before using object storage:
 - `DELETE /v1/projects/{project_id}/storage/{bucket_name}/{object_key}` — delete a file (write scope).
 
 The physical provider bucket is shared; project UUID prefixes prevent cross-project key collisions. API keys and provider credentials are never returned by storage endpoints. Maximum upload size defaults to 25 MiB.
+
+
+## Phase 7 — Realtime
+
+Realtime uses WebSockets and PostgreSQL LISTEN/NOTIFY for cross-instance broadcast delivery. No additional Redis service or external realtime provider is required.
+
+### WebSocket connection
+- Connect to `/v1/realtime/{project_id}?channel={channel}`.
+- The client must offer WebSocket subprotocols `cosmic-realtime` and the project API key (for example, `cos_live_...`). The server selects `cosmic-realtime`; the key is not placed in the URL.
+- Keys require the `read` scope to connect. The `write` scope is additionally required to publish broadcasts.
+- Channel names allow 1-100 letters, numbers, underscores, periods, colons, and hyphens. The default channel is `default`.
+- A successful connection receives a `ready` message. Broadcasts are JSON messages with `type: "broadcast"`, `event`, and optional `payload`.
+- Messages are limited to 7.5 KB. Broadcasts are ephemeral and delivered to currently connected clients subscribed to the same project and channel; they are not persisted.
+- Realtime authentication uses the project's existing API key expiration, revocation, and read/write scopes.
