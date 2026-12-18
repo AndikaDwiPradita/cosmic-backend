@@ -6,8 +6,8 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field
-from sqlalchemy import MetaData, Table, case, func, inspect, select, update
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import MetaData, Table, case, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -158,7 +158,7 @@ def rest_insert(project_id: UUID, table_name: str, payload: dict[str, Any], key:
         db.rollback()
         raise HTTPException(status_code=409, detail="Row violates a database constraint")
 
-def _primary_key(table: Table):
+def _parse_primary_key(column, value: str):\n    from sqlalchemy import BigInteger, Integer\n    from sqlalchemy.dialects.postgresql import UUID as PGUUID\n    try:\n        if isinstance(column.type, PGUUID):\n            return UUID(value)\n        if isinstance(column.type, (Integer, BigInteger)):\n            return int(value)\n        return value\n    except (ValueError, TypeError):\n        raise HTTPException(status_code=422, detail="Invalid primary key value")\n\ndef _primary_key(table: Table):
     columns = list(table.primary_key.columns)
     if len(columns) != 1:
         raise HTTPException(status_code=400, detail="REST update/delete requires exactly one primary key column")
@@ -171,7 +171,7 @@ def rest_update(project_id: UUID, table_name: str, row_id: str, payload: dict[st
         raise HTTPException(status_code=422, detail="Payload contains unknown columns or is empty")
     pk = _primary_key(table)
     try:
-        row = db.execute(table.update().where(pk == row_id).values(**payload).returning(*table.columns)).mappings().first()
+        row = db.execute(table.update().where(pk == _parse_primary_key(pk, row_id)).values(**payload).returning(*table.columns)).mappings().first()
         if row is None:
             db.rollback()
             raise HTTPException(status_code=404, detail="Row not found")
@@ -185,7 +185,7 @@ def rest_update(project_id: UUID, table_name: str, row_id: str, payload: dict[st
 def rest_delete(project_id: UUID, table_name: str, row_id: str, key: ProjectAPIKey = Depends(authenticate_api_key), db: Session = Depends(get_db)):
     table = _table(db, project_id, table_name)
     pk = _primary_key(table)
-    result = db.execute(table.delete().where(pk == row_id))
+    result = db.execute(table.delete().where(pk == _parse_primary_key(pk, row_id)))
     if result.rowcount == 0:
         db.rollback()
         raise HTTPException(status_code=404, detail="Row not found")
