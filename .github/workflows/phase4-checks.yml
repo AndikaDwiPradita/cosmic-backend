@@ -42,7 +42,10 @@ jobs:
       - name: Compile Python backend
         run: python -m compileall -q backend/app backend/tests backend/migrations
       - name: Check frontend JavaScript syntax
-        run: node --check frontend/app.js
+        run: |
+          node --check frontend/app.js
+          node --check frontend/api/proxy.js
+          node --check 'frontend/api/[...path].js'
       - name: Apply database migrations
         working-directory: backend
         env:
