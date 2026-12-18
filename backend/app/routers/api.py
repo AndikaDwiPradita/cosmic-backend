@@ -157,7 +157,6 @@ def rest_insert(project_id: UUID, table_name: str, payload: dict[str, Any], key:
         db.rollback()
         raise HTTPException(status_code=409, detail="Row violates a database constraint")
 
-def _parse_primary_key(column, value: str):\n    from sqlalchemy import BigInteger, Integer\n    from sqlalchemy.dialects.postgresql import UUID as PGUUID\n    try:\n        if isinstance(column.type, PGUUID):\n            return UUID(value)\n        if isinstance(column.type, (Integer, BigInteger)):\n            return int(value)\n        return value\n    except (ValueError, TypeError):\n        raise HTTPException(status_code=422, detail="Invalid primary key value")\n\ndef _parse_primary_key(column, value: str):
     from sqlalchemy import BigInteger, Integer
     from sqlalchemy.dialects.postgresql import UUID as PGUUID
     try:
