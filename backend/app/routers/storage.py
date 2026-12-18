@@ -202,6 +202,15 @@ def upload_object(
         raise HTTPException(status_code=413, detail="Project object storage quota exceeded")
     client, physical_bucket = storage_client()
     full_key = f"{project_id.hex}/{bucket.name}/{object_key}"
+    old_body = None
+    old_content_type = None
+    if existing is not None:
+        try:
+            previous = client.get_object(Bucket=physical_bucket, Key=full_key)
+            old_body = previous["Body"].read()
+            old_content_type = previous.get("ContentType", existing.content_type)
+        except (BotoCoreError, ClientError):
+            raise HTTPException(status_code=502, detail="Existing object could not be safely replaced")
     try:
         response = client.put_object(
             Bucket=physical_bucket,
@@ -212,12 +221,7 @@ def upload_object(
     except (BotoCoreError, ClientError):
         raise HTTPException(status_code=502, detail="Object storage provider rejected the upload")
 
-    item = db.scalar(
-        select(StorageObject).where(
-            StorageObject.bucket_id == bucket.id,
-            StorageObject.object_key == object_key,
-        )
-    )
+    item = existing
     now = datetime.now(timezone.utc)
     if item is None:
         item = StorageObject(
@@ -241,9 +245,17 @@ def upload_object(
     except SQLAlchemyError:
         db.rollback()
         try:
-            client.delete_object(Bucket=physical_bucket, Key=full_key)
+            if old_body is not None:
+                client.put_object(
+                    Bucket=physical_bucket,
+                    Key=full_key,
+                    Body=old_body,
+                    ContentType=old_content_type or "application/octet-stream",
+                )
+            else:
+                client.delete_object(Bucket=physical_bucket, Key=full_key)
         except (BotoCoreError, ClientError):
-            pass
+            raise HTTPException(status_code=502, detail="Upload failed and storage rollback needs attention")
         raise HTTPException(status_code=500, detail="Upload metadata could not be saved")
     return {"bucket": bucket.name, **object_info(item)}
 
