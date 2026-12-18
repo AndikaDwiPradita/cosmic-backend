@@ -4,7 +4,9 @@ module.exports = async function handler(req, res) {
   const path = req.url.replace(/^\/api/, "") || "/";
   const target = BACKEND_URL + "/api" + path;
   try {
-    const headers = { "Content-Type": req.headers["content-type"] || "application/json", "X-Cosmic-Admin-Token": process.env.COSMIC_ADMIN_TOKEN || "" };
+    const headers = { "Content-Type": req.headers["content-type"] || "application/json" };
+    if (req.headers.authorization) headers.Authorization = req.headers.authorization;
+    if (req.headers.cookie) headers.Cookie = req.headers.cookie;
     const init = { method: req.method, headers };
     if (!["GET", "HEAD"].includes(req.method)) {
       const chunks = [];
@@ -14,11 +16,13 @@ module.exports = async function handler(req, res) {
     const upstream = await fetch(target, init);
     res.statusCode = upstream.status;
     upstream.headers.forEach((value, key) => {
-      if (!["transfer-encoding", "content-encoding", "connection"].includes(key.toLowerCase())) res.setHeader(key, value);
+      if (!["transfer-encoding", "content-encoding", "connection", "set-cookie"].includes(key.toLowerCase())) res.setHeader(key, value);
     });
-    if (upstream.status === 204) return res.end();
+    const cookies = upstream.headers.getSetCookie?.() || [];
+    if (cookies.length) res.setHeader("Set-Cookie", cookies);
+    if (upstream.status === 204 || req.method === "HEAD") return res.end();
     res.end(Buffer.from(await upstream.arrayBuffer()));
-  } catch (error) {
+  } catch {
     res.statusCode = 502;
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({ detail: "Backend proxy unavailable" }));

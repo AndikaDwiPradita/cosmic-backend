@@ -1,12 +1,12 @@
 const API_BASE_URL = "https://cosmic-backend-api-production.up.railway.app";
-const $ = id => document.getElementById(id);
+let accessToken = null;\nlet authMode = "login";\nconst $ = id => document.getElementById(id);
 const state = { projects: [], project: null, tab: "tables", tables: [], table: null, columns: [], rows: [], offset: 0, limit: 50, total: 0, editingRow: null, search: "" };
 const dialogs = ["settingsDialog","projectDialog","tableDialog","columnDialog","rowDialog"].reduce((o,id)=>(o[id]=$(id),o),{});
 const $api = async (path, options={}) => {
-  const headers = {"Content-Type":"application/json", ...(options.headers||{})};
+  const headers = {"Content-Type":"application/json", ...(options.headers||{})};\n  if (accessToken) headers.Authorization = "Bearer " + accessToken;
   const proxyUrl = "/api/proxy?path=" + encodeURIComponent(path);
   const response = await fetch(proxyUrl, {...options, headers});
-  if (response.status === 204) return null;
+  if (response.status === 401 && !path.startsWith("/api/auth/") && accessToken) {\n    accessToken = null;\n    try { const refreshed = await fetch("/api/proxy?path="+encodeURIComponent("/api/auth/refresh"), {method:"POST",headers:{"Content-Type":"application/json"}}); if(refreshed.ok){const data=await refreshed.json();accessToken=data.access_token;headers.Authorization="Bearer "+accessToken;const retry=await fetch(proxyUrl,{...options,headers});if(retry.status===204)return null;const retryBody=await retry.json().catch(()=>({}));if(!retry.ok)throw new Error(retryBody.detail||"Request failed ("+retry.status+")");return retryBody;} } catch {}\n    showAuthGate(); throw new Error("Sesi berakhir. Silakan login kembali.");\n  }\n  if (response.status === 204) return null;
   let body = {};
   try { body = await response.json(); } catch {}
   if (!response.ok) throw new Error(body.detail || ("Request failed ("+response.status+")"));
