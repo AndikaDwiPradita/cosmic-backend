@@ -1,11 +1,19 @@
 const API_BASE_URL = "https://cosmic-backend-api-production.up.railway.app";
+let accessToken = null;
+let authMode = "login";
 const $ = id => document.getElementById(id);
 const state = { projects: [], project: null, tab: "tables", tables: [], table: null, columns: [], rows: [], offset: 0, limit: 50, total: 0, editingRow: null, search: "" };
 const dialogs = ["settingsDialog","projectDialog","tableDialog","columnDialog","rowDialog"].reduce((o,id)=>(o[id]=$(id),o),{});
 const $api = async (path, options={}) => {
   const headers = {"Content-Type":"application/json", ...(options.headers||{})};
+  if (accessToken) headers.Authorization = "Bearer " + accessToken;
   const proxyUrl = "/api/proxy?path=" + encodeURIComponent(path);
   const response = await fetch(proxyUrl, {...options, headers});
+  if (response.status === 401 && !path.startsWith("/api/auth/") && accessToken) {
+    accessToken = null;
+    try { const refreshed = await fetch("/api/proxy?path="+encodeURIComponent("/api/auth/refresh"), {method:"POST",headers:{"Content-Type":"application/json"}}); if(refreshed.ok){const data=await refreshed.json();accessToken=data.access_token;headers.Authorization="Bearer "+accessToken;const retry=await fetch(proxyUrl,{...options,headers});if(retry.status===204)return null;const retryBody=await retry.json().catch(()=>({}));if(!retry.ok)throw new Error(retryBody.detail||"Request failed ("+retry.status+")");return retryBody;} } catch {}
+    showAuthGate(); throw new Error("Sesi berakhir. Silakan login kembali.");
+  }
   if (response.status === 204) return null;
   let body = {};
   try { body = await response.json(); } catch {}
@@ -300,12 +308,61 @@ async function checkBackend(){
   try{const res=await fetch(url+"/health");if(!res.ok)throw new Error();const data=await res.json();stateEl.textContent="● Online";$("backendUrlLabel").textContent=url+" · "+(data.database||data.status||"healthy");}
   catch{stateEl.textContent="● Offline";}
 }
-async function init(){
-  highlightSQL();
-  await checkBackend();await renderProjects();
+async function restoreSession(){
+  try{
+    const response=await fetch("/api/proxy?path="+encodeURIComponent("/api/auth/refresh"),{method:"POST",headers:{"Content-Type":"application/json"}});
+    if(!response.ok)return false;
+    const data=await response.json();accessToken=data.access_token;updateAccount(data.user);return true;
+  }catch{return false;}
+}
+function updateAccount(user){
+  const account=document.querySelector(".account");if(!account)return;
+  account.querySelector(".avatar").textContent=(user.display_name||user.email||"U").charAt(0).toUpperCase();
+  const label=account.querySelector("span:nth-child(2)");label.textContent=user.display_name||user.email;
+  const detail=document.createElement("small");detail.textContent=user.email;label.appendChild(detail);
+}
+function showAuthGate(){
+  $("authGate").hidden=false;document.querySelector("main").hidden=true;document.querySelector(".sidebar").hidden=true;
+}
+function showApp(){
+  $("authGate").hidden=true;document.querySelector("main").hidden=false;document.querySelector(".sidebar").hidden=false;
+}
+function setAuthMode(mode){
+  authMode=mode;
+  $("authTitle").textContent=mode==="register"?"Create your account":"Welcome back";
+  $("authSubtitle").textContent=mode==="register"?"Start building with your own backend workspace.":"Sign in to manage your projects and database.";
+  $("authNameField").hidden=mode!=="register";$("authName").required=mode==="register";
+  $("authPassword").autocomplete=mode==="register"?"new-password":"current-password";
+  $("authPassword").minLength=mode==="register"?10:1;
+  $("authSubmit").textContent=mode==="register"?"Create account":"Sign in";
+  $("authSwitchText").textContent=mode==="register"?"Already have an account?":"New to Cosmic Backend?";
+  $("authSwitch").textContent=mode==="register"?"Sign in":"Create account";$("authError").textContent="";
+}
+$("authSwitch").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+$("profileButton").onclick=async()=>{const name=prompt("Display name:",document.querySelector(".account span:nth-child(2)")?.childNodes[0]?.textContent?.trim()||"");if(name===null)return;try{const user=await $api("/api/auth/me",{method:"PATCH",body:JSON.stringify({display_name:name})});updateAccount(user);}catch(err){alert(err.message);}};
+$("logoutButton").onclick=async()=>{try{await $api("/api/auth/logout",{method:"POST"});}catch{}accessToken=null;showAuthGate();setAuthMode("login");};
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();const button=$("authSubmit");setBusy(button,true,"Please wait…");$("authError").textContent="";
+  try{
+    const path=authMode==="register"?"/api/auth/register":"/api/auth/login";
+    const payload={email:$("authEmail").value.trim(),password:$("authPassword").value};
+    if(authMode==="register")payload.display_name=$("authName").value.trim();
+    const response=await fetch("/api/proxy?path="+encodeURIComponent(path),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Authentication failed");
+    accessToken=data.access_token;updateAccount(data.user);showApp();await startWorkspace();
+  }catch(err){$("authError").textContent=err.message;}
+  finally{setBusy(button,false);}
+};
+async function startWorkspace(){
+  await renderProjects();
   const savedId=(()=>{try{return localStorage.getItem("cosmic_backend_active_project")}catch{return null}})();
   if(savedId){const project=state.projects.find(p=>p.id===savedId);if(project){state.project=project;$("workspaceProjectName").textContent=project.name;$("workspaceProjectMeta").textContent=project.region+" · PostgreSQL isolated schema";$("schemaBadge").textContent="project_"+project.id.replaceAll("-","");$("sqlSchemaLabel").textContent=$("schemaBadge").textContent;}}
   const initial=location.hash==="#projects"?"projects":location.hash==="#workspace"&&state.project?"workspace":"overview";
   showPage(initial,false);
+}
+async function init(){
+  highlightSQL();await checkBackend();
+  if(!await restoreSession()){showAuthGate();return;}
+  showApp();await startWorkspace();
 }
 init();

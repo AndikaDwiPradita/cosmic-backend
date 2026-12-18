@@ -20,7 +20,7 @@
     <a class="disabled" aria-disabled="true">▧ &nbsp; Storage <small>SOON</small></a>
     <a class="disabled" aria-disabled="true">⌁ &nbsp; Realtime <small>SOON</small></a>
   </nav>
-  <div class="account"><span class="avatar">A</span><span>Personal account<small>Administrator</small></span></div>
+  <div class="account"><span class="avatar">U</span><span>Account<small>Signed in</small></span><button id="profileButton" type="button" title="Edit profile">Edit</button><button id="logoutButton" type="button" title="Sign out">↗</button></div>
 </aside>
 <main>
 <header><button id="menuButton" class="icon mobile" aria-label="Open navigation">☰</button><span id="breadcrumb">Workspace　/　<b>Overview</b></span><button id="settingsButton" class="icon" aria-label="Settings">⚙</button></header>
@@ -63,10 +63,24 @@
   <footer>Cosmic Backend <span id="workspaceFooter">Project database</span></footer>
 </section>
 </main>
-<dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Backend API dan akses admin dikelola otomatis oleh server.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Admin token tidak pernah disimpan di browser.</small><div class="actions"><button value="cancel">Close</button></div></form></dialog>
+<dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Pengaturan akun dan koneksi backend Cosmic.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Sesi menggunakan access token singkat dan refresh cookie HttpOnly.</small><div class="actions"><button value="cancel">Close</button></div></form></dialog>
 <dialog id="projectDialog"><form id="projectForm"><h2>Create project</h2><p>Project baru akan mendapatkan schema database terisolasi.</p><label>Project name<input id="projectName" required maxlength="40" placeholder="My application"></label><label>Region<select id="projectRegion"><option>Asia Pacific</option><option>United States</option><option>Europe</option></select></label><div class="actions"><button type="button" id="cancelProject" class="secondary">Cancel</button><button class="primary" type="submit">Create project</button></div></form></dialog>
 <dialog id="tableDialog"><form id="tableForm"><h2>Create table</h2><p>Buat tabel di schema project aktif.</p><label>Table name<input id="newTableName" required maxlength="63" placeholder="customers"></label><div class="form-row"><label>First column<input id="newColumnName" required maxlength="63" value="id"></label><label>Type<select id="newColumnType"><option value="uuid">UUID</option><option value="text">Text</option><option value="integer">Integer</option><option value="bigint">Bigint</option><option value="boolean">Boolean</option><option value="numeric">Numeric</option><option value="date">Date</option><option value="timestamp">Timestamp</option><option value="jsonb">JSONB</option></select></label></div><label class="check-label"><input id="newColumnPrimary" type="checkbox" checked> Primary key</label><div class="actions"><button type="button" class="secondary" id="cancelTable">Cancel</button><button type="submit" class="primary">Create table</button></div></form></dialog>
 <dialog id="columnDialog"><form id="columnForm"><h2>Add column</h2><p>Add a column to the selected table.</p><label>Column name<input id="columnName" required maxlength="63" placeholder="email"></label><label>Type<select id="columnType"><option value="text">Text</option><option value="varchar">Varchar</option><option value="integer">Integer</option><option value="bigint">Bigint</option><option value="boolean">Boolean</option><option value="numeric">Numeric</option><option value="double precision">Double precision</option><option value="date">Date</option><option value="timestamp">Timestamp</option><option value="time">Time</option><option value="jsonb">JSONB</option><option value="uuid">UUID</option></select></label><label class="check-label"><input id="columnNullable" type="checkbox" checked> Nullable</label><div class="actions"><button type="button" class="secondary" id="cancelColumn">Cancel</button><button type="submit" class="primary">Add column</button></div></form></dialog>
 <dialog id="rowDialog"><form id="rowForm"><h2 id="rowDialogTitle">Insert row</h2><p>Isi nilai untuk kolom tabel.</p><div id="rowFields" class="row-fields"></div><div class="actions"><button type="button" class="secondary" id="cancelRow">Cancel</button><button type="submit" class="primary">Save row</button></div></form></dialog>
+<div id="authGate" class="auth-gate" hidden>
+  <form id="authForm" class="auth-card">
+    <div class="auth-brand"><b class="logo">C</b><span><strong>Cosmic</strong><small>BACKEND</small></span></div>
+    <p class="eyebrow">YOUR BACKEND WORKSPACE</p>
+    <h1 id="authTitle">Welcome back</h1>
+    <p id="authSubtitle">Sign in to manage your projects and database.</p>
+    <div id="authNameField" hidden><label>Display name<input id="authName" maxlength="80" autocomplete="name" placeholder="Your name"></label></div>
+    <label>Email address<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+    <label>Password<input id="authPassword" type="password" required minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters"></label>
+    <p id="authError" class="auth-error" role="alert"></p>
+    <button id="authSubmit" class="primary" type="submit">Sign in</button>
+    <p class="auth-switch"><span id="authSwitchText">New to Cosmic Backend?</span> <button id="authSwitch" type="button">Create account</button></p>
+  </form>
+</div>
 <script src="/app.js"></script>
 </body></html>

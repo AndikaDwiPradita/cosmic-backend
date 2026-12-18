@@ -12,13 +12,13 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Project
-from ..security import require_admin_token
+from ..security import CurrentUser, require_project_access, require_project_role
+from ..models import ProjectMember
 from .database import schema_for, get_project
 
 router = APIRouter(
     prefix="/api/projects/{project_id}/sql",
     tags=["SQL Editor"],
-    dependencies=[Depends(require_admin_token)],
 )
 
 ALLOWED_STATEMENTS = (exp.Select, exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Drop, exp.TruncateTable)
@@ -91,8 +91,11 @@ def encode_value(value: Any):
     return value
 
 @router.post("/query")
-def run_query(project_id: UUID, payload: SQLQueryInput, db: Session = Depends(get_db)):
-    project = get_project(db, project_id)
+def run_query(project_id: UUID, payload: SQLQueryInput, user: CurrentUser, db: Session = Depends(get_db)):
+    project = require_project_role(project_id, user, db)
+    role = 'Owner' if project.owner_id == user.id else db.scalar(__import__('sqlalchemy').select(ProjectMember.role).where(ProjectMember.project_id == project_id, ProjectMember.user_id == user.id))
+    if role == 'Viewer' and not payload.query.lstrip().upper().startswith('SELECT'):
+        raise HTTPException(status_code=403, detail='Viewer role is read-only')
     schema = schema_for(project.id)
     validate_query(payload.query, schema)
     try:
