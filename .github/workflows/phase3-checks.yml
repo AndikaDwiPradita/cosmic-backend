@@ -3,8 +3,6 @@ name: Phase 3 checks
 on:
   push:
     branches: [phase-3-database-workspace]
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: read
