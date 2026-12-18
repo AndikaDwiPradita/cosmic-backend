@@ -19,6 +19,7 @@ from .routers.database import router as database_router, schema_for
 from .routers.sql import router as sql_router
 from .routers.auth import router as auth_router
 from .models import ProjectMember
+from .routers.members import router as members_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,6 +52,7 @@ app.add_middleware(
 DbSession = Annotated[Session, Depends(get_db)]
 
 app.include_router(auth_router)
+app.include_router(members_router)
 app.include_router(database_router)
 app.include_router(sql_router)
 

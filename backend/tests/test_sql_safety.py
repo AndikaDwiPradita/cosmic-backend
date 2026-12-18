@@ -155,3 +155,22 @@ def test_viewer_role_is_read_only(client):
     assert client.post(f"/api/projects/{project_id}/database/tables", headers=auth_headers(viewer), json={"name":"blocked","columns":[{"name":"id","type":"uuid","primary_key":True}]}).status_code == 403
     assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(viewer)).status_code == 403
     assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(owner)).status_code == 204
+
+def test_project_member_role_management(client):
+    owner = register(client, "member-owner@example.com")
+    admin = register(client, "member-admin@example.com")
+    developer = register(client, "member-developer@example.com")
+    viewer = register(client, "member-viewer@example.com")
+    created = client.post("/api/projects", headers=auth_headers(owner), json={"name":"Member management","region":"Asia Pacific"})
+    project_id = created.json()["id"]
+    add_admin = client.post(f"/api/projects/{project_id}/members", headers=auth_headers(owner), json={"email":"member-admin@example.com","role":"Admin"})
+    assert add_admin.status_code == 201, add_admin.text
+    admin_member_id = add_admin.json()["id"]
+    add_dev = client.post(f"/api/projects/{project_id}/members", headers=auth_headers(admin), json={"email":"member-developer@example.com","role":"Developer"})
+    assert add_dev.status_code == 201
+    assert client.post(f"/api/projects/{project_id}/members", headers=auth_headers(admin), json={"email":"member-viewer@example.com","role":"Admin"}).status_code == 403
+    assert client.get(f"/api/projects/{project_id}/members", headers=auth_headers(developer)).status_code == 403
+    assert client.get(f"/api/projects/{project_id}/members", headers=auth_headers(admin)).status_code == 200
+    assert client.delete(f"/api/projects/{project_id}/members/{admin_member_id}", headers=auth_headers(admin)).status_code == 403
+    assert client.delete(f"/api/projects/{project_id}/members/{admin_member_id}", headers=auth_headers(owner)).status_code == 204
+    assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(owner)).status_code == 204
