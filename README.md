@@ -80,12 +80,31 @@ The SQL editor includes a lightweight in-browser syntax highlighter. Integration
 
 All database and SQL editor endpoints require the server-side admin proxy authentication.
 
+## Phase 4 — Authentication and authorization
+- Public account registration, login, logout, refresh-token rotation, profile and password endpoints.
+- Argon2 password hashing, short-lived JWT access tokens, hashed HttpOnly refresh sessions and password-change revocation.
+- Project ownership and Owner/Admin/Developer/Viewer membership roles.
+- Per-IP and per-email authentication throttling.
+
+## Phase 5 — REST API and API keys
+- Owner/Admin can create and revoke project-scoped API keys; raw secrets are returned once and only SHA-256 hashes are stored.
+- Keys support read/write scopes, configurable per-minute limits, optional expiration and revocation.
+- Auto REST endpoints are isolated to the selected project's private schema:
+  - `GET /v1/projects/{project_id}/rest/tables`
+  - `GET /v1/projects/{project_id}/rest/{table_name}?limit=100&offset=0`
+  - `POST /v1/projects/{project_id}/rest/{table_name}`
+  - `PATCH /v1/projects/{project_id}/rest/{table_name}/{row_id}`
+  - `DELETE /v1/projects/{project_id}/rest/{table_name}/{row_id}`
+- Send the project key using `X-API-Key: cos_live_...` or `Authorization: Bearer cos_live_...`.
+- API usage logs are available to Owner/Admin at `GET /api/projects/{project_id}/api-keys/logs`.
+- OpenAPI reference is generated at `/docs`; API key secrets are never included in logs or list responses.
+
 ## Roadmap
 1. Foundation and dashboard shell (complete)
 2. PostgreSQL and project persistence (complete)
-3. Table editor and SQL editor (implementation and verification)
-4. Authentication and authorization
-5. REST API and API keys
+3. Table editor and SQL editor (complete)
+4. Authentication and authorization (implemented and deployed)
+5. REST API and API keys (implementation in progress)
 6. Object storage
 7. Realtime
 8. Edge functions
