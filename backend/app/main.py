@@ -1,9 +1,10 @@
 import os
+import time
 from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,19 +13,17 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from .database import Base, engine, get_db, SessionLocal
 from . import models as _models
-from .models import Project
+from .models import Project, ProjectMember, APIRequestLog
 from .schemas import ProjectCreate, ProjectRead, ProjectUpdate
 from .security import CurrentUser, require_project_role
 from .routers.database import router as database_router, schema_for
 from .routers.sql import router as sql_router
 from .routers.auth import router as auth_router
-from .models import ProjectMember
 from .routers.members import router as members_router
+from .routers.api import management as api_key_router, rest as rest_api_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Database schema is managed exclusively by Alembic migrations.
-    # Backfill a private schema for every existing project without touching public data.
     with SessionLocal() as db:
         projects = db.scalars(select(Project)).all()
         for project in projects:
@@ -35,8 +34,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Cosmic Backend API",
-    description="Personal Backend-as-a-Service API",
-    version="0.3.0",
+    description="Personal Backend-as-a-Service API. Project-scoped REST endpoints use project API keys.",
+    version="0.4.0",
+    openapi_tags=[
+        {"name": "API Keys", "description": "Create, inspect, and revoke project API keys. Secrets are shown only once."},
+        {"name": "Auto-generated REST API", "description": "Project-scoped REST data API authenticated with x-api-key."},
+    ],
     lifespan=lifespan,
 )
 
@@ -46,15 +49,39 @@ app.add_middleware(
     allow_origins=origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
 DbSession = Annotated[Session, Depends(get_db)]
-
 app.include_router(auth_router)
 app.include_router(members_router)
 app.include_router(database_router)
 app.include_router(sql_router)
+app.include_router(api_key_router)
+app.include_router(rest_api_router)
+
+@app.middleware("http")
+async def record_api_usage(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/v1/projects/"):
+        try:
+            parts = path.split("/")
+            project_id = UUID(parts[3])
+            with SessionLocal() as db:
+                db.add(APIRequestLog(
+                    project_id=project_id,
+                    api_key_id=getattr(request.state, "cosmic_api_key_id", None),
+                    method=request.method,
+                    path=path[:500],
+                    status_code=response.status_code,
+                    duration_ms=max(0, int((time.perf_counter() - started) * 1000)),
+                ))
+                db.commit()
+        except (ValueError, SQLAlchemyError):
+            pass
+    return response
 
 @app.get("/")
 def root():
