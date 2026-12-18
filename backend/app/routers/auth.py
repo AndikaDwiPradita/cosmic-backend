@@ -31,7 +31,7 @@ class LoginInput(BaseModel):
 
 def set_refresh_cookie(response: Response, token: str):
     response.set_cookie(COOKIE_NAME, token, max_age=REFRESH_DAYS * 86400, httponly=True,
-        secure=os.getenv("COOKIE_SECURE", "true").lower() == "true", samesite="lax", path="/api/auth")
+        secure=os.getenv("COOKIE_SECURE", "true").lower() == "true", samesite="lax", path="/api")
 
 def auth_result(response: Response, user: User, db: Session):
     access, refresh = create_session(db, user)
@@ -85,7 +85,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
         if session:
             session.revoked_at = datetime.now(timezone.utc)
             db.commit()
-    response.delete_cookie(COOKIE_NAME, path="/api/auth", httponly=True, secure=os.getenv("COOKIE_SECURE", "true").lower() == "true", samesite="lax")
+    response.delete_cookie(COOKIE_NAME, path="/api", httponly=True, secure=os.getenv("COOKIE_SECURE", "true").lower() == "true", samesite="lax")
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 
