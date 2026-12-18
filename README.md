@@ -104,7 +104,7 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 2. PostgreSQL and project persistence (complete)
 3. Table editor and SQL editor (complete)
 4. Authentication and authorization (implemented and deployed)
-5. REST API and API keys (implementation in progress)
+5. REST API and API keys (implemented and deployed)
 6. Object storage
 7. Realtime
 8. Edge functions
