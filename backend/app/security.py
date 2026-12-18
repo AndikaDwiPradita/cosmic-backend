@@ -2,6 +2,7 @@ import hashlib
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, Request, status
@@ -72,7 +73,7 @@ def require_project_role(project_id, user: User, db: Session, allowed: set[str] 
         raise HTTPException(status_code=403, detail="Insufficient project permissions")
     return project
 
-def require_project_access(request: Request, project_id, user: CurrentUser, db: Session = Depends(get_db)):
+def require_project_access(request: Request, project_id: UUID, user: CurrentUser, db: Session = Depends(get_db)):
     allowed = None if request.method in {"GET", "HEAD"} else {"Owner", "Admin", "Developer"}
     return require_project_role(project_id, user, db, allowed)
 

@@ -19,7 +19,6 @@ from .database import schema_for, get_project
 router = APIRouter(
     prefix="/api/projects/{project_id}/sql",
     tags=["SQL Editor"],
-    dependencies=[Depends(require_project_access)],
 )
 
 ALLOWED_STATEMENTS = (exp.Select, exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Drop, exp.TruncateTable)
