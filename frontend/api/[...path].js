@@ -1,7 +1,7 @@
 const BACKEND_URL = "https://cosmic-backend-api-production.up.railway.app";
 
 module.exports = async function handler(req, res) {
-  const path = req.url.replace(/^\\/api/, "") || "/";
+  const path = req.url.replace(/^\/api/, "") || "/";
   const target = BACKEND_URL + "/api" + path;
   try {
     const headers = { "Content-Type": req.headers["content-type"] || "application/json" };
