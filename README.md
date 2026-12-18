@@ -147,3 +147,30 @@ Realtime uses WebSockets and PostgreSQL LISTEN/NOTIFY for cross-instance broadca
 - A successful connection receives a `ready` message. Broadcasts are JSON messages with `type: "broadcast"`, `event`, and optional `payload`.
 - Messages are limited to 7.5 KB. Broadcasts are ephemeral and delivered to currently connected clients subscribed to the same project and channel; they are not persisted.
 - Realtime authentication uses the project's existing API key expiration, revocation, and read/write scopes.
+
+
+## Phase 8 — Edge Functions
+
+Project-scoped JavaScript/TypeScript functions execute in a fresh Deno process for every invocation. The runtime grants read access only to its temporary invocation directory and denies network, environment, subprocess, filesystem-write, FFI, and system permissions. Each invocation has a 10-second timeout, a 64 KB request/source limit, and a 1 MB response limit.
+
+### Management endpoints (JWT; Owner/Admin/Developer)
+- `GET /api/projects/{project_id}/functions` — list functions.
+- `POST /api/projects/{project_id}/functions` — create a function with `name`, `slug`, and `code`.
+- `GET /api/projects/{project_id}/functions/{function_id}` — read source and metadata.
+- `PATCH /api/projects/{project_id}/functions/{function_id}` — update name, source, or enabled state.
+- `DELETE /api/projects/{project_id}/functions/{function_id}` — delete function and related secrets/logs.
+- `PUT /api/projects/{project_id}/functions/{function_id}/secrets` — replace encrypted secrets.
+- `GET /api/projects/{project_id}/functions/{function_id}/secrets` — list secret names only.
+- `GET /api/projects/{project_id}/functions/{function_id}/invocations` — recent invocation logs.
+
+### Public invocation endpoint (project API key)
+- `GET|POST|PUT|PATCH|DELETE /v1/functions/{project_id}/{slug}`
+- Send `X-API-Key: cos_live_...` or `Authorization: Bearer cos_live_...`.
+- Function source must export a default handler: `export default async function handler(request, context) { ... }`.
+- `request` is a Web Request. `context.env` contains configured secrets. Return a Web Response or a JSON-serializable value.
+
+### Required deployment configuration
+- `COSMIC_FUNCTIONS_ENCRYPTION_KEY`: Fernet key used to encrypt function secrets at rest. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Keep the same key permanently; losing it makes stored secrets unreadable.
+- `COSMIC_DENO_PATH`: optional Deno binary path; defaults to `deno`. The API Docker image installs Deno automatically.
+
+The runtime is deliberately network-disabled in this initial release. Functions cannot call external APIs or access project databases directly; they can process incoming requests and return responses. This is a managed isolated function runtime on the API service, not a globally distributed edge network.
