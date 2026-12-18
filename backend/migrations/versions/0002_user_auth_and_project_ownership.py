@@ -28,7 +28,6 @@ def upgrade():
         sa.Column("password_hash", sa.String(255), nullable=False),
         sa.Column("display_name", sa.String(80), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.PrimaryKeyConstraint("id"),
         schema="public",
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)

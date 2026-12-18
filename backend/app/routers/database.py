@@ -18,12 +18,12 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Project
-from ..security import require_admin_token
+from ..security import require_project_access
 
 router = APIRouter(
     prefix="/api/projects/{project_id}/database",
     tags=["Database"],
-    dependencies=[Depends(require_admin_token)],
+    dependencies=[Depends(require_project_access)],
 )
 
 IDENTIFIER = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$")
