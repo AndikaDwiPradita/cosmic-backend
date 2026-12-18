@@ -4,6 +4,7 @@ os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-with-at-least-32-chara
 os.environ.setdefault("COOKIE_SECURE", "false")
 
 import pytest
+from uuid import UUID
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -147,7 +148,7 @@ def test_viewer_role_is_read_only(client):
     created = client.post("/api/projects", headers=auth_headers(owner), json={"name":"Role test","region":"Asia Pacific"})
     project_id = created.json()["id"]
     with SessionLocal() as db:
-        db.add(ProjectMember(project_id=project_id, user_id=viewer["user"]["id"], role="Viewer"))
+        db.add(ProjectMember(project_id=project_id, user_id=UUID(viewer["user"]["id"]), role="Viewer"))
         db.commit()
     assert client.get(f"/api/projects/{project_id}/database/tables", headers=auth_headers(viewer)).status_code == 200
     assert client.post(f"/api/projects/{project_id}/database/tables", headers=auth_headers(viewer), json={"name":"blocked","columns":[{"name":"id","type":"uuid","primary_key":True}]}).status_code == 403

@@ -86,6 +86,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
             session.revoked_at = datetime.now(timezone.utc)
             db.commit()
     response.delete_cookie(COOKIE_NAME, path="/api/auth", httponly=True, secure=os.getenv("COOKIE_SECURE", "true").lower() == "true", samesite="lax")
+    response.status_code = status.HTTP_204_NO_CONTENT
     return response
 
 @router.get("/me")

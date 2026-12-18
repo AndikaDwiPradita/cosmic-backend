@@ -339,6 +339,8 @@ function setAuthMode(mode){
   $("authSwitch").textContent=mode==="register"?"Sign in":"Create account";$("authError").textContent="";
 }
 $("authSwitch").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+$("profileButton").onclick=async()=>{const name=prompt("Display name:",document.querySelector(".account span:nth-child(2)")?.childNodes[0]?.textContent?.trim()||"");if(name===null)return;try{const user=await $api("/api/auth/me",{method:"PATCH",body:JSON.stringify({display_name:name})});updateAccount(user);}catch(err){alert(err.message);}};
+$("logoutButton").onclick=async()=>{try{await $api("/api/auth/logout",{method:"POST"});}catch{}accessToken=null;showAuthGate();setAuthMode("login");};
 $("authForm").onsubmit=async e=>{
   e.preventDefault();const button=$("authSubmit");setBusy(button,true,"Please wait…");$("authError").textContent="";
   try{
