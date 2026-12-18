@@ -207,7 +207,9 @@ def upload_object(
     if existing is not None:
         try:
             previous = client.get_object(Bucket=physical_bucket, Key=full_key)
-            old_body = previous["Body"].read()
+            old_body = previous["Body"].read(MAX_UPLOAD_BYTES + 1)
+            if len(old_body) > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=409, detail="Existing object exceeds the current upload cap; delete it before replacing")
             old_content_type = previous.get("ContentType", existing.content_type)
         except (BotoCoreError, ClientError):
             raise HTTPException(status_code=502, detail="Existing object could not be safely replaced")
