@@ -1,7 +1,6 @@
 """Add user identity and replace legacy admin-token project access.
 
-This migration intentionally removes only project schemas whose names are derived
-from rows in public.projects, then clears those explicitly designated test projects.
+Only the explicitly approved empty legacy projects may be removed.
 """
 import os
 from alembic import op
@@ -13,23 +12,37 @@ down_revision = "0001_create_projects"
 branch_labels = None
 depends_on = None
 
+APPROVED_EMPTY_PROJECTS = {"Pose-Box", "test"}
+
+
 def upgrade():
     bind = op.get_bind()
-    project_rows = bind.execute(sa.text("SELECT id FROM public.projects")).fetchall()
+    project_rows = bind.execute(
+        sa.text("SELECT id, name FROM public.projects")
+    ).fetchall()
 
-    # Production must opt in explicitly before this one-time cleanup can run.
-    # Empty test databases do not need this flag.
+    unexpected = sorted({row.name for row in project_rows} - APPROVED_EMPTY_PROJECTS)
+    if unexpected:
+        raise RuntimeError(
+            "Phase 4 migration stopped: public.projects contains projects outside "
+            "the explicitly approved empty-project cleanup list. Preserve them and "
+            "design an ownership backfill before continuing."
+        )
+
     if project_rows and os.getenv("COSMIC_ALLOW_TEST_PROJECT_CLEANUP", "").lower() != "true":
         raise RuntimeError(
-            "Phase 4 migration would remove existing project test data. "
+            "Phase 4 migration would remove the approved empty legacy projects. "
             "Set COSMIC_ALLOW_TEST_PROJECT_CLEANUP=true only after confirming a database backup."
         )
 
     for row in project_rows:
-        project_id = row[0]
-        schema_name = "project_" + project_id.hex
+        schema_name = "project_" + row.id.hex
         bind.execute(sa.text('DROP SCHEMA IF EXISTS "' + schema_name + '" CASCADE'))
-    bind.execute(sa.text("DELETE FROM public.projects"))
+
+    if project_rows:
+        bind.execute(
+            sa.text("DELETE FROM public.projects WHERE name IN ('Pose-Box', 'test')")
+        )
 
     op.create_table(
         "users",
@@ -72,5 +85,8 @@ def upgrade():
     op.create_index("ix_project_members_project_id", "project_members", ["project_id"])
     op.create_index("ix_project_members_user_id", "project_members", ["user_id"])
 
+
 def downgrade():
-    raise RuntimeError("Phase 4 authentication migration is irreversible because it removes approved test projects.")
+    raise RuntimeError(
+        "Phase 4 authentication migration is irreversible because it removes approved empty legacy projects."
+    )
