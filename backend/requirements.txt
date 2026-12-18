@@ -7,3 +7,5 @@ sqlglot>=26.0,<30.0
 pwdlib[argon2]>=0.2,<1.0
 PyJWT>=2.10,<3.0
 email-validator>=2.2,<3.0
+boto3>=1.35,<2.0
+python-multipart>=0.0.20,<1.0
