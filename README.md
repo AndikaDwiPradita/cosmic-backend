@@ -105,8 +105,31 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 3. Table editor and SQL editor (complete)
 4. Authentication and authorization (implemented and deployed)
 5. REST API and API keys (implemented and deployed)
-6. Object storage
+6. Object storage (implementation in progress)
 7. Realtime
 8. Edge functions
 9. Monitoring, backups, and security hardening
 
+
+## Phase 6 — Object Storage
+
+Cosmic Backend stores file bytes in an S3-compatible provider (Cloudflare R2, AWS S3, or another compatible service) and keeps project/bucket/object metadata in PostgreSQL. Each project is isolated under its own provider object-key prefix.
+
+Configure these backend-only environment variables before using object storage:
+- `COSMIC_S3_ENDPOINT_URL`: provider endpoint (Cloudflare R2 endpoint for R2; omit for AWS S3).
+- `COSMIC_S3_REGION`: provider region (use `auto` for Cloudflare R2).
+- `COSMIC_S3_ACCESS_KEY_ID` and `COSMIC_S3_SECRET_ACCESS_KEY`: private storage credentials.
+- `COSMIC_STORAGE_BUCKET`: existing physical bucket in the provider.
+- `COSMIC_MAX_UPLOAD_BYTES`: upload cap (default 25 MiB).
+- `COSMIC_STORAGE_QUOTA_BYTES`: reserved for project quota enforcement.
+
+### Storage endpoints
+- `GET /api/projects/{project_id}/storage/buckets` — list logical buckets and usage.
+- `POST /api/projects/{project_id}/storage/buckets` — create a logical bucket (Owner/Admin).
+- `GET /api/projects/{project_id}/storage/buckets/{bucket_name}/objects` — list object metadata.
+- `DELETE /api/projects/{project_id}/storage/buckets/{bucket_name}` — delete an empty bucket.
+- `PUT /v1/projects/{project_id}/storage/{bucket_name}/{object_key}` — upload a file (project API key with write scope; multipart field `file`).
+- `GET /v1/projects/{project_id}/storage/{bucket_name}/{object_key}` — download a file (read scope).
+- `DELETE /v1/projects/{project_id}/storage/{bucket_name}/{object_key}` — delete a file (write scope).
+
+The physical provider bucket is shared; project UUID prefixes prevent cross-project key collisions. API keys and provider credentials are never returned by storage endpoints. Maximum upload size defaults to 25 MiB.
