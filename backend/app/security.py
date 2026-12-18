@@ -29,7 +29,7 @@ def verify_password(password: str, encoded: str) -> bool:
 
 def create_access_token(user: User) -> str:
     now = datetime.now(timezone.utc)
-    return jwt.encode({"sub": str(user.id), "iat": now, "exp": now + timedelta(minutes=ACCESS_MINUTES)}, os.environ["JWT_SECRET"], algorithm="HS256")
+    return jwt.encode({"sub": str(user.id), "iat": now, "jti": secrets.token_urlsafe(16), "exp": now + timedelta(minutes=ACCESS_MINUTES)}, os.environ["JWT_SECRET"], algorithm="HS256")
 
 def new_refresh_token() -> str:
     return secrets.token_urlsafe(48)

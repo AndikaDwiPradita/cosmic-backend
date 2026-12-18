@@ -84,6 +84,7 @@ def test_public_registration_login_profile_and_refresh(client):
     refreshed = client.post("/api/auth/refresh", cookies=login.cookies)
     assert refreshed.status_code == 200
     assert refreshed.json()["access_token"] != login.json()["access_token"]
+    assert refreshed.cookies.get("cosmic_refresh") != login.cookies.get("cosmic_refresh")
     assert client.post("/api/auth/logout", cookies=refreshed.cookies).status_code == 204
 
 def test_project_table_rows_and_sql_lifecycle(client):
