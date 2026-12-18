@@ -2,7 +2,7 @@ name: Phase 4 checks
 
 on:
   push:
-    branches: [phase-4/auth-foundation]
+    branches: [phase-4/auth-foundation, phase4/9router-server-proxy]
   pull_request:
     branches: [main]
 
