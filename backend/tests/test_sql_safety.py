@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/cosmic_test")
 os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-with-at-least-32-characters")
+os.environ.setdefault("COOKIE_SECURE", "false")
 
 import pytest
 from fastapi import HTTPException
