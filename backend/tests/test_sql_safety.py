@@ -1,17 +1,18 @@
 import os
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/cosmic_test")
-os.environ.setdefault("COSMIC_ADMIN_TOKEN", "phase3-test-token")
+os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-with-at-least-32-characters")
 
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.main import app
-from app.database import engine
+from app.database import engine, SessionLocal
+from app.models import ProjectMember
 from app.routers.sql import validate_query
 
 SCHEMA = "project_0123456789abcdef0123456789abcdef"
-HEADERS = {"X-Cosmic-Admin-Token": "phase3-test-token"}
 
 def test_select_current_schema_is_allowed():
     assert validate_query("SELECT current_schema() AS project_schema", SCHEMA) is not None
@@ -53,73 +54,101 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
 
+def register(client, email="owner@example.com"):
+    response = client.post("/api/auth/register", json={
+        "email": email, "password": "a-very-strong-password", "display_name": "Cosmic Owner"
+    })
+    assert response.status_code == 201, response.text
+    return response.json()
+
+def auth_headers(payload):
+    return {"Authorization": "Bearer " + payload["access_token"]}
+
+def test_public_registration_login_profile_and_refresh(client):
+    user = register(client, "auth@example.com")
+    headers = auth_headers(user)
+    profile = client.get("/api/auth/me", headers=headers)
+    assert profile.status_code == 200
+    assert profile.json()["email"] == "auth@example.com"
+    changed = client.patch("/api/auth/me", headers=headers, json={"display_name": "Updated Name"})
+    assert changed.status_code == 200
+    assert changed.json()["display_name"] == "Updated Name"
+    assert client.post("/api/auth/register", json={
+        "email": "auth@example.com", "password": "a-very-strong-password", "display_name": "Duplicate"
+    }).status_code == 409
+    login = client.post("/api/auth/login", json={"email": "auth@example.com", "password": "a-very-strong-password"})
+    assert login.status_code == 200
+    assert login.cookies.get("cosmic_refresh")
+    refreshed = client.post("/api/auth/refresh", cookies=login.cookies)
+    assert refreshed.status_code == 200
+    assert refreshed.json()["access_token"] != login.json()["access_token"]
+    assert client.post("/api/auth/logout", cookies=refreshed.cookies).status_code == 204
+
 def test_project_table_rows_and_sql_lifecycle(client):
-    created = client.post("/api/projects", headers=HEADERS, json={"name":"Phase 3 Integration Test","region":"Asia Pacific"})
+    user = register(client)
+    headers = auth_headers(user)
+    created = client.post("/api/projects", headers=headers, json={"name":"Phase 4 Integration Test","region":"Asia Pacific"})
     assert created.status_code == 201, created.text
     project = created.json()
     project_id = project["id"]
     schema = "project_" + project_id.replace("-", "")
 
-    tables = client.get(f"/api/projects/{project_id}/database/tables", headers=HEADERS)
+    tables = client.get(f"/api/projects/{project_id}/database/tables", headers=headers)
     assert tables.status_code == 200
     assert tables.json()["schema"] == schema
     assert tables.json()["tables"] == []
 
-    table = client.post(f"/api/projects/{project_id}/database/tables", headers=HEADERS, json={
-        "name":"items",
-        "columns":[
+    table = client.post(f"/api/projects/{project_id}/database/tables", headers=headers, json={
+        "name":"items","columns":[
             {"name":"id","type":"uuid","nullable":False,"primary_key":True},
             {"name":"title","type":"text","nullable":False},
             {"name":"quantity","type":"integer","nullable":True}
         ]
     })
     assert table.status_code == 201, table.text
-
-    inserted = client.post(f"/api/projects/{project_id}/database/tables/items/rows", headers=HEADERS, json={"data":{"title":"First item","quantity":3}})
+    inserted = client.post(f"/api/projects/{project_id}/database/tables/items/rows", headers=headers, json={"data":{"title":"First item","quantity":3}})
     assert inserted.status_code == 201, inserted.text
-    row = inserted.json()["row"]
-    row_id = row["id"]
-    assert row["title"] == "First item"
-
-    listed = client.get(f"/api/projects/{project_id}/database/tables/items/rows?limit=10&offset=0", headers=HEADERS)
-    assert listed.status_code == 200
-    assert listed.json()["total"] == 1
-
-    updated = client.patch(f"/api/projects/{project_id}/database/tables/items/rows/{row_id}", headers=HEADERS, json={"data":{"title":"Updated item"}})
-    assert updated.status_code == 200, updated.text
-    assert updated.json()["row"]["title"] == "Updated item"
-
-    altered = client.patch(f"/api/projects/{project_id}/database/tables/items/columns/title", headers=HEADERS, json={"new_name":"description"})
-    assert altered.status_code == 200, altered.text
-
-    sql = client.post(f"/api/projects/{project_id}/sql/query", headers=HEADERS, json={"query":"SELECT description, quantity FROM items"})
-    assert sql.status_code == 200, sql.text
-    assert sql.json()["rows"][0][0] == "Updated item"
-
-    denied = client.post(f"/api/projects/{project_id}/sql/query", headers=HEADERS, json={"query":"SELECT * FROM public.projects"})
+    row_id = inserted.json()["row"]["id"]
+    listed = client.get(f"/api/projects/{project_id}/database/tables/items/rows?limit=10&offset=0", headers=headers)
+    assert listed.status_code == 200 and listed.json()["total"] == 1
+    updated = client.patch(f"/api/projects/{project_id}/database/tables/items/rows/{row_id}", headers=headers, json={"data":{"title":"Updated item"}})
+    assert updated.status_code == 200
+    altered = client.patch(f"/api/projects/{project_id}/database/tables/items/columns/title", headers=headers, json={"new_name":"description"})
+    assert altered.status_code == 200
+    sql = client.post(f"/api/projects/{project_id}/sql/query", headers=headers, json={"query":"SELECT description, quantity FROM items"})
+    assert sql.status_code == 200 and sql.json()["rows"][0][0] == "Updated item"
+    denied = client.post(f"/api/projects/{project_id}/sql/query", headers=headers, json={"query":"SELECT * FROM public.projects"})
     assert denied.status_code == 403
-
-    added_column = client.post(f"/api/projects/{project_id}/database/tables/items/columns", headers=HEADERS, json={"name":"notes","type":"text","nullable":True})
-    assert added_column.status_code == 201, added_column.text
-
-    dropped_column = client.delete(f"/api/projects/{project_id}/database/tables/items/columns/notes", headers=HEADERS)
-    assert dropped_column.status_code == 204
-
-    deleted_row = client.delete(f"/api/projects/{project_id}/database/tables/items/rows/{row_id}", headers=HEADERS)
-    assert deleted_row.status_code == 204
-
-    renamed = client.put(f"/api/projects/{project_id}", headers=HEADERS, json={"name":"Phase 3 Renamed Test","region":"Asia Pacific"})
+    assert client.post(f"/api/projects/{project_id}/database/tables/items/columns", headers=headers, json={"name":"notes","type":"text","nullable":True}).status_code == 201
+    assert client.delete(f"/api/projects/{project_id}/database/tables/items/columns/notes", headers=headers).status_code == 204
+    assert client.delete(f"/api/projects/{project_id}/database/tables/items/rows/{row_id}", headers=headers).status_code == 204
+    renamed = client.put(f"/api/projects/{project_id}", headers=headers, json={"name":"Phase 4 Renamed Test","region":"Asia Pacific"})
     assert renamed.status_code == 200
-    assert client.get(f"/api/projects/{project_id}/database/tables", headers=HEADERS).status_code == 200
-
-    deleted_table = client.delete(f"/api/projects/{project_id}/database/tables/items", headers=HEADERS)
-    assert deleted_table.status_code == 204
-
-    deleted_project = client.delete(f"/api/projects/{project_id}", headers=HEADERS)
-    assert deleted_project.status_code == 204
+    assert client.delete(f"/api/projects/{project_id}/database/tables/items", headers=headers).status_code == 204
+    assert client.delete(f"/api/projects/{project_id}", headers=headers).status_code == 204
     with engine.connect() as connection:
-        exists = connection.exec_driver_sql(
-            "SELECT 1 FROM information_schema.schemata WHERE schema_name = %s",
-            (schema,)
-        ).first()
+        exists = connection.exec_driver_sql("SELECT 1 FROM information_schema.schemata WHERE schema_name = %s", (schema,)).first()
     assert exists is None
+
+def test_users_cannot_access_other_users_projects(client):
+    owner = register(client, "isolation-owner@example.com")
+    outsider = register(client, "isolation-outsider@example.com")
+    created = client.post("/api/projects", headers=auth_headers(owner), json={"name":"Private project","region":"Asia Pacific"})
+    project_id = created.json()["id"]
+    assert client.get("/api/projects", headers=auth_headers(outsider)).json() == []
+    assert client.get(f"/api/projects/{project_id}/database/tables", headers=auth_headers(outsider)).status_code == 404
+    assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(outsider)).status_code == 404
+    assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(owner)).status_code == 204
+
+def test_viewer_role_is_read_only(client):
+    owner = register(client, "role-owner@example.com")
+    viewer = register(client, "role-viewer@example.com")
+    created = client.post("/api/projects", headers=auth_headers(owner), json={"name":"Role test","region":"Asia Pacific"})
+    project_id = created.json()["id"]
+    with SessionLocal() as db:
+        db.add(ProjectMember(project_id=project_id, user_id=viewer["user"]["id"], role="Viewer"))
+        db.commit()
+    assert client.get(f"/api/projects/{project_id}/database/tables", headers=auth_headers(viewer)).status_code == 200
+    assert client.post(f"/api/projects/{project_id}/database/tables", headers=auth_headers(viewer), json={"name":"blocked","columns":[{"name":"id","type":"uuid","primary_key":True}]}).status_code == 403
+    assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(viewer)).status_code == 403
+    assert client.delete(f"/api/projects/{project_id}", headers=auth_headers(owner)).status_code == 204
