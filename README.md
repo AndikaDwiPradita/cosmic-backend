@@ -121,7 +121,7 @@ Configure these backend-only environment variables before using object storage:
 - `COSMIC_S3_ACCESS_KEY_ID` and `COSMIC_S3_SECRET_ACCESS_KEY`: private storage credentials.
 - `COSMIC_STORAGE_BUCKET`: existing physical bucket in the provider.
 - `COSMIC_MAX_UPLOAD_BYTES`: upload cap (default 25 MiB).
-- `COSMIC_STORAGE_QUOTA_BYTES`: reserved for project quota enforcement.
+- `COSMIC_STORAGE_QUOTA_BYTES`: per-project quota (default 1 GiB).
 
 ### Storage endpoints
 - `GET /api/projects/{project_id}/storage/buckets` — list logical buckets and usage.
