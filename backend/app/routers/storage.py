@@ -184,9 +184,22 @@ def upload_object(
     body = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(body) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail=f"Maximum upload size is {MAX_UPLOAD_BYTES} bytes")
-    if not body:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty")
     content_type = (file.content_type or "application/octet-stream")[:255]
+    quota_bytes = int(os.getenv("COSMIC_STORAGE_QUOTA_BYTES", str(1024 * 1024 * 1024)))
+    current_size = db.scalar(
+        select(func.coalesce(func.sum(StorageObject.size_bytes), 0)).where(
+            StorageObject.project_id == project_id
+        )
+    ) or 0
+    existing = db.scalar(
+        select(StorageObject).where(
+            StorageObject.bucket_id == bucket.id,
+            StorageObject.object_key == object_key,
+        )
+    )
+    previous_size = existing.size_bytes if existing else 0
+    if current_size - previous_size + len(body) > quota_bytes:
+        raise HTTPException(status_code=413, detail="Project object storage quota exceeded")
     client, physical_bucket = storage_client()
     full_key = f"{project_id.hex}/{bucket.name}/{object_key}"
     try:
