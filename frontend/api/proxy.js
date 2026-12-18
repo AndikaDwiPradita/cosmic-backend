@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
     const headers = { "Content-Type": req.headers["content-type"] || "application/json" };
     if (req.headers.authorization) headers.Authorization = req.headers.authorization;
     if (req.headers.cookie) headers.Cookie = req.headers.cookie;
+    if (req.headers["x-real-ip"]) headers["X-Real-IP"] = req.headers["x-real-ip"];
     const init = { method: req.method, headers };
     if (!["GET", "HEAD"].includes(req.method)) {
       const chunks = [];
