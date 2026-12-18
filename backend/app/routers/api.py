@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import BigInteger, Integer, MetaData, String, Table, case, inspect, or_, select, update
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -208,16 +209,7 @@ def authenticate_api_key(
 
 
 def _serialize(value: Any):
-    if isinstance(value, datetime):
-        return value.isoformat()
-    if isinstance(value, UUID):
-        return str(value)
-    if isinstance(value, dict):
-        return {str(key): _serialize(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_serialize(item) for item in value]
-    return value
-
+    return jsonable_encoder(value)
 
 def _table(db: Session, project_id: UUID, table_name: str) -> Table:
     valid_identifier(table_name, "Table name")
@@ -278,6 +270,9 @@ def rest_insert(
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Row violates a database constraint")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Could not insert row")
 
 
 def _primary_key(table: Table):
@@ -334,6 +329,9 @@ def rest_update(
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Row violates a database constraint")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Could not update row")
 
 
 @rest.delete("/{table_name}/{row_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -346,13 +344,17 @@ def rest_delete(
 ):
     table = _table(db, project_id, table_name)
     primary_key = _primary_key(table)
-    result = db.execute(
-        table.delete().where(
-            primary_key == _parse_primary_key(primary_key, row_id)
+    try:
+        result = db.execute(
+            table.delete().where(
+                primary_key == _parse_primary_key(primary_key, row_id)
+            )
         )
-    )
-    if result.rowcount == 0:
+        if result.rowcount == 0:
+            db.rollback()
+            raise HTTPException(status_code=404, detail="Row not found")
+        db.commit()
+        return None
+    except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(status_code=404, detail="Row not found")
-    db.commit()
-    return None
+        raise HTTPException(status_code=400, detail="Could not delete row")
