@@ -209,3 +209,15 @@ def test_login_rate_limit_returns_429(client):
     limited = client.post("/api/auth/login", json=payload)
     assert limited.status_code == 429
     assert limited.headers["retry-after"] == "900"
+
+
+def test_ai_proxy_requires_authentication(client):
+    assert client.get("/api/ai/models").status_code == 401
+
+
+def test_ai_proxy_requires_server_side_provider_key(client, monkeypatch):
+    user = register(client, "ai-proxy@example.com")
+    monkeypatch.delenv("9ROUTER_API_KEY", raising=False)
+    response = client.get("/api/ai/models", headers=auth_headers(user))
+    assert response.status_code == 503
+    assert response.json()["detail"] == "AI provider is not configured on the server"
