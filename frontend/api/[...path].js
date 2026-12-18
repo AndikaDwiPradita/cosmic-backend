@@ -1,12 +1,13 @@
 const BACKEND_URL = "https://cosmic-backend-api-production.up.railway.app";
 
 module.exports = async function handler(req, res) {
-  const path = req.url.replace(/^\/api/, "") || "/";
+  const path = req.url.replace(/^\\/api/, "") || "/";
   const target = BACKEND_URL + "/api" + path;
   try {
     const headers = { "Content-Type": req.headers["content-type"] || "application/json" };
     if (req.headers.authorization) headers.Authorization = req.headers.authorization;
     if (req.headers.cookie) headers.Cookie = req.headers.cookie;
+    if (req.headers["x-real-ip"]) headers["X-Real-IP"] = req.headers["x-real-ip"];
     const init = { method: req.method, headers };
     if (!["GET", "HEAD"].includes(req.method)) {
       const chunks = [];
