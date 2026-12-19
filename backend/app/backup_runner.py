@@ -47,6 +47,7 @@ def main(force: bool = True) -> None:
         aws_access_key_id=access_key, aws_secret_access_key=secret_key,
     )
     now = datetime.now(timezone.utc)
+    print(json.dumps({"status": "starting", "timestamp": now.isoformat(), "bucket": bucket}))
     if not force:
         prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
         latest = None
@@ -69,6 +70,7 @@ def main(force: bool = True) -> None:
     object_key = f"{prefix}/{stamp}-{backup_id}.dump.enc"
     manifest_key = object_key + ".json"
 
+    print(json.dumps({"status": "dumping_database"}))
     with tempfile.TemporaryDirectory(prefix="cosmic-db-backup-") as folder:
         root = Path(folder)
         dump_path = root / "database.dump"
@@ -83,6 +85,7 @@ def main(force: bool = True) -> None:
                 digest.update(chunk)
         encrypt_file(dump_path, encrypted_path)
         size = encrypted_path.stat().st_size
+        print(json.dumps({"status": "uploading_encrypted_backup", "object_key": object_key, "encrypted_size_bytes": size}))
         client.upload_file(str(encrypted_path), bucket, object_key, ExtraArgs={"ContentType": "application/octet-stream"})
         manifest = {
             "format": "cosmic-postgres-backup-v1",
