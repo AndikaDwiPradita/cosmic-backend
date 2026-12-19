@@ -47,7 +47,7 @@ def main(force: bool = True) -> None:
         aws_access_key_id=access_key, aws_secret_access_key=secret_key,
     )
     now = datetime.now(timezone.utc)
-    print(json.dumps({"status": "starting", "timestamp": now.isoformat(), "bucket": bucket}))
+    print(json.dumps({"status": "starting", "timestamp": now.isoformat(), "bucket": bucket}), flush=True)
     if not force:
         prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
         latest = None
@@ -62,7 +62,7 @@ def main(force: bool = True) -> None:
             if item["Key"] + ".json" in existing_keys and (latest is None or item["LastModified"] > latest):
                 latest = item["LastModified"]
         if latest and now - latest.astimezone(timezone.utc) < timedelta(hours=23):
-            print(json.dumps({"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}))
+            print(json.dumps({"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}), flush=True)
             return
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     backup_id = str(uuid4())
@@ -70,7 +70,7 @@ def main(force: bool = True) -> None:
     object_key = f"{prefix}/{stamp}-{backup_id}.dump.enc"
     manifest_key = object_key + ".json"
 
-    print(json.dumps({"status": "dumping_database"}))
+    print(json.dumps({"status": "dumping_database"}), flush=True)
     with tempfile.TemporaryDirectory(prefix="cosmic-db-backup-") as folder:
         root = Path(folder)
         dump_path = root / "database.dump"
@@ -85,7 +85,7 @@ def main(force: bool = True) -> None:
                 digest.update(chunk)
         encrypt_file(dump_path, encrypted_path)
         size = encrypted_path.stat().st_size
-        print(json.dumps({"status": "uploading_encrypted_backup", "object_key": object_key, "encrypted_size_bytes": size}))
+        print(json.dumps({"status": "uploading_encrypted_backup", "object_key": object_key, "encrypted_size_bytes": size}), flush=True)
         client.upload_file(str(encrypted_path), bucket, object_key, ExtraArgs={"ContentType": "application/octet-stream"})
         manifest = {
             "format": "cosmic-postgres-backup-v1",
@@ -117,7 +117,7 @@ def main(force: bool = True) -> None:
         "status": "success", "backup_id": backup_id, "object_key": object_key,
         "encrypted_size_bytes": size, "retention_days": retention_days,
         "expired_objects_deleted": len(expired),
-    }))
+    }), flush=True)
 
 
 if __name__ == "__main__":
