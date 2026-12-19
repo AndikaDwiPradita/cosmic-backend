@@ -40,4 +40,4 @@ The application does not claim to provide automatic off-site database backups. K
 - API request logs and audit events exclude request bodies and raw secrets.
 - IP addresses are hashed before persistence.
 - Log cleanup is project-scoped and explicitly invoked; no hidden background deletion occurs.
-- Existing authentication/API-key throttles remain in place. Distributed rate limiting across multiple API replicas is not provided by the current database-backed per-key counter in all code paths; monitor usage and scale deliberately.
+- Existing authentication and API-key throttles remain in place. They use PostgreSQL-backed counters; monitor database load as traffic and replica count increase.
