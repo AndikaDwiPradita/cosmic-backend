@@ -23,7 +23,7 @@ from .routers.members import router as members_router
 from .routers.api import management as api_key_router, rest as rest_api_router
 from .routers.storage import management as storage_management_router, objects as storage_objects_router
 from .routers.realtime import router as realtime_router
-from .routers.functions import management as functions_management_router, invoke as functions_invoke_router
+from .routers.functions import management as functions_management_router, invoke as functions_invoke_router\nfrom .routers.monitoring import router as monitoring_router\nimport hashlib
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -66,29 +66,43 @@ app.include_router(storage_management_router)
 app.include_router(storage_objects_router)
 app.include_router(realtime_router)
 app.include_router(functions_management_router)
-app.include_router(functions_invoke_router)
+app.include_router(functions_invoke_router)\napp.include_router(monitoring_router)
 
 @app.middleware("http")
 async def record_api_usage(request: Request, call_next):
     started = time.perf_counter()
     response = await call_next(request)
     path = request.url.path
-    if path.startswith("/v1/projects/"):
+    parts = path.split("/")
+    project_id = None
+    if len(parts) > 3 and ((parts[1] == "v1" and parts[2] in {"projects", "functions"}) or (parts[1] == "api" and parts[2] == "projects")):
         try:
-            parts = path.split("/")
             project_id = UUID(parts[3])
-            with SessionLocal() as db:
+        except ValueError:
+            project_id = None
+    api_key_id = getattr(request.state, "cosmic_api_key_id", None)
+    user_id = getattr(request.state, "cosmic_user_id", None)
+    duration_ms = max(0, int((time.perf_counter() - started) * 1000))
+    try:
+        with SessionLocal() as db:
+            if project_id and path.startswith("/v1/"):
                 db.add(APIRequestLog(
-                    project_id=project_id,
-                    api_key_id=getattr(request.state, "cosmic_api_key_id", None),
-                    method=request.method,
-                    path=path[:500],
-                    status_code=response.status_code,
-                    duration_ms=max(0, int((time.perf_counter() - started) * 1000)),
+                    project_id=project_id, api_key_id=api_key_id,
+                    method=request.method, path=path[:500],
+                    status_code=response.status_code, duration_ms=duration_ms,
                 ))
-                db.commit()
-        except (ValueError, SQLAlchemyError):
-            pass
+            if request.method not in {"GET", "HEAD", "OPTIONS"} and (path.startswith("/api/projects/") or path.startswith("/v1/")):
+                ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+                db.add(_models.AuditLog(
+                    project_id=project_id, user_id=user_id, api_key_id=api_key_id,
+                    actor_type="user" if user_id else ("api_key" if api_key_id else "anonymous"),
+                    action=request.method, resource="/".join(parts[4:6])[:120] or "project",
+                    path=path[:500], status_code=response.status_code,
+                    ip_hash=hashlib.sha256(ip.encode()).hexdigest() if ip else None,
+                ))
+            db.commit()
+    except (ValueError, SQLAlchemyError):
+        pass
     return response
 
 @app.get("/")
