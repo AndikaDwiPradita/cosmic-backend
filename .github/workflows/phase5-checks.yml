@@ -38,6 +38,8 @@ jobs:
           pip install pytest httpx
       - name: Compile backend
         run: python -m compileall -q backend/app backend/tests backend/migrations
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/app.js && node --check frontend/platform.js
       - name: Apply all migrations
         working-directory: backend
         env:
