@@ -40,6 +40,8 @@ class BucketCreate(BaseModel):
 
 def storage_client():
     endpoint = os.getenv("COSMIC_S3_ENDPOINT_URL", "").strip() or None
+    if endpoint and "://" not in endpoint:
+        endpoint = "https://" + endpoint
     access = os.getenv("COSMIC_S3_ACCESS_KEY_ID", "").strip()
     secret = os.getenv("COSMIC_S3_SECRET_ACCESS_KEY", "").strip()
     bucket = os.getenv("COSMIC_STORAGE_BUCKET", "").strip()
