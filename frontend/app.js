@@ -20,6 +20,8 @@ const $api = async (path, options={}) => {
   if (!response.ok) throw new Error(body.detail || ("Request failed ("+response.status+")"));
   return body;
 };
+window.cosmicApi = $api;
+window.cosmicGetProject = () => state.project;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function showNotice(message, error=false) {
   const el=$("projectNotice"); if(!el)return;
@@ -31,17 +33,18 @@ function setBusy(button,busy,label) {
   else{button.textContent=button.dataset.oldText||button.textContent;button.disabled=false;}
 }
 function showPage(page, updateHash=true) {
-  const valid=["overview","projects","workspace"].includes(page)?page:"overview";
+  const valid=["overview","projects","workspace","platform"].includes(page)?page:"overview";
   document.querySelectorAll(".app-page").forEach(el=>{const active=el.dataset.page===valid;el.hidden=!active;el.classList.toggle("active",active);});
   document.querySelectorAll(".sidebar [data-nav]").forEach(link=>{
     const active=(valid==="workspace" && ((state.tab==="tables"&&link.dataset.nav==="tables")||(state.tab==="sql"&&link.dataset.nav==="sql"))) || (valid!=="workspace"&&link.dataset.nav===valid);
     link.classList.toggle("active",active);
   });
-  $("breadcrumb").innerHTML="Workspace　/　<b>"+(valid==="workspace"?(state.project?.name||"Project"):(valid==="projects"?"Projects":"Overview"))+"</b>";
+  $("breadcrumb").innerHTML="Workspace　/　<b>"+(valid==="workspace"?(state.project?.name||"Project"):(valid==="projects"?"Projects":valid==="platform"?"Platform":"Overview"))+"</b>";
   $("sidebar").classList.remove("open");
   if(updateHash&&location.hash!=="#"+valid)history.pushState({page:valid},"","#"+valid);
   if(valid==="projects")renderProjects();
   if(valid==="workspace"&&state.project)loadTables();
+  if(valid==="platform")window.loadPlatformDashboard?.();
 }
 function setWorkspaceTab(tab) {
   state.tab=tab==="sql"?"sql":"tables";
@@ -107,11 +110,12 @@ $("backProjects").onclick=()=>showPage("projects");
 document.querySelectorAll(".sidebar [data-nav]").forEach(link=>link.addEventListener("click",e=>{
   e.preventDefault();const nav=link.dataset.nav;
   if(nav==="overview"||nav==="projects"){showPage(nav);return;}
+  if(nav==="platform"){if(!state.project){showNotice("Pilih project terlebih dahulu untuk membuka Platform.");showPage("projects");return;}showPage("platform");return;}
   if(!state.project){showNotice("Pilih atau buat project terlebih dahulu.");showPage("projects");return;}
   setWorkspaceTab(nav);showPage("workspace");
 }));
 document.querySelectorAll("[data-go]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();showPage(link.dataset.go)}));
-window.addEventListener("popstate",()=>showPage(location.hash==="#projects"?"projects":location.hash==="#workspace"?"workspace":"overview",false));
+window.addEventListener("popstate",()=>showPage(location.hash==="#projects"?"projects":location.hash==="#workspace"?"workspace":location.hash==="#platform"?"platform":"overview",false));
 document.addEventListener("click",e=>{if(innerWidth<=700&&!$("sidebar").contains(e.target)&&!$("menuButton").contains(e.target))$("sidebar").classList.remove("open");});
 document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>setWorkspaceTab(button.dataset.tab));
 
