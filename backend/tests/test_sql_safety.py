@@ -209,3 +209,12 @@ def test_login_rate_limit_returns_429(client):
     limited = client.post("/api/auth/login", json=payload)
     assert limited.status_code == 429
     assert limited.headers["retry-after"] == "900"
+
+
+def test_security_response_headers_are_present(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "camera=()" in response.headers["permissions-policy"]
