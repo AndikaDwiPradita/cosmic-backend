@@ -85,7 +85,7 @@ def get_current_user(
         token_audience = payload.get("aud")
         if token_audience:
             public_base = os.getenv("COSMIC_PUBLIC_BASE_URL", "https://cosmic-backend-api-production.up.railway.app").rstrip("/")
-            mcp_resource = os.getenv("COSMIC_MCP_RESOURCE_URL", public_base + "/mcp/").rstrip("/")
+            mcp_resource = os.getenv("COSMIC_MCP_RESOURCE_URL", public_base + "/mcp/")
             if token_audience not in {public_base, mcp_resource}:
                 raise jwt.InvalidTokenError("Token audience is not valid for Cosmic Backend")
         if payload.get("token_use") == "mcp":
