@@ -29,7 +29,7 @@ def pg_dump_url(value: str) -> str:
     return urlunsplit((scheme, parsed.netloc, parsed.path, parsed.query, parsed.fragment))
 
 
-def main() -> None:
+def main(force: bool = True) -> None:
     database_url = required("DATABASE_URL")
     endpoint = required("COSMIC_S3_ENDPOINT_URL")
     region = required("COSMIC_S3_REGION")
@@ -45,6 +45,16 @@ def main() -> None:
         aws_access_key_id=access_key, aws_secret_access_key=secret_key,
     )
     now = datetime.now(timezone.utc)
+    if not force:
+        prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
+        latest = None
+        for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix + "/"):
+            for item in page.get("Contents", []):
+                if item["Key"].endswith(".dump.enc") and (latest is None or item["LastModified"] > latest):
+                    latest = item["LastModified"]
+        if latest and now - latest.astimezone(timezone.utc) < timedelta(hours=23):
+            print(json.dumps({"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}))
+            return
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     backup_id = str(uuid4())
     prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
