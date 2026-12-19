@@ -24,7 +24,7 @@ from .auth import enforce_auth_rate_limit
 
 router = APIRouter(tags=["MCP OAuth 2.1"])
 PUBLIC_BASE = os.getenv("COSMIC_PUBLIC_BASE_URL", "https://cosmic-backend-api-production.up.railway.app").rstrip("/")
-RESOURCE = os.getenv("COSMIC_MCP_RESOURCE_URL", PUBLIC_BASE + "/mcp/").rstrip("/")
+RESOURCE = os.getenv("COSMIC_MCP_RESOURCE_URL", PUBLIC_BASE + "/mcp/")
 ISSUER = PUBLIC_BASE
 AUTH_CODE_TTL = 300
 
@@ -40,7 +40,7 @@ def _b64(data: bytes) -> str:
 def _valid_redirect(uri: str) -> bool:
     from urllib.parse import urlparse
     parsed = urlparse(uri)
-    return (parsed.scheme == "https" and bool(parsed.netloc)) or (
+    return (not parsed.fragment and not parsed.username and not parsed.password) and ((parsed.scheme == "https" and bool(parsed.netloc)) or (
         parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
     )
 
