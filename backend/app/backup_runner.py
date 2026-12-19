@@ -48,10 +48,16 @@ def main(force: bool = True) -> None:
     if not force:
         prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
         latest = None
+        existing_keys = set()
+        backup_objects = []
         for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix + "/"):
             for item in page.get("Contents", []):
-                if item["Key"].endswith(".dump.enc") and (latest is None or item["LastModified"] > latest):
-                    latest = item["LastModified"]
+                existing_keys.add(item["Key"])
+                if item["Key"].endswith(".dump.enc"):
+                    backup_objects.append(item)
+        for item in backup_objects:
+            if item["Key"] + ".json" in existing_keys and (latest is None or item["LastModified"] > latest):
+                latest = item["LastModified"]
         if latest and now - latest.astimezone(timezone.utc) < timedelta(hours=23):
             print(json.dumps({"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}))
             return
