@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import Integer, cast, delete, func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -28,7 +28,7 @@ def monitoring_overview(
     request_rows = db.execute(
         select(
             func.count(APIRequestLog.id),
-            func.sum(func.cast(APIRequestLog.status_code >= 500, type_=__import__("sqlalchemy").Integer)),
+            func.sum(cast(APIRequestLog.status_code >= 500, Integer)),
             func.avg(APIRequestLog.duration_ms),
         ).where(APIRequestLog.project_id == project_id, APIRequestLog.created_at >= since)
     ).one()
@@ -38,7 +38,7 @@ def monitoring_overview(
         .group_by(APIRequestLog.status_code).order_by(APIRequestLog.status_code)
     ).all()
     invocation_rows = db.execute(
-        select(func.count(FunctionInvocation.id), func.sum(func.cast(FunctionInvocation.status_code >= 500, type_=__import__("sqlalchemy").Integer)), func.avg(FunctionInvocation.duration_ms))
+        select(func.count(FunctionInvocation.id), func.sum(cast(FunctionInvocation.status_code >= 500, Integer)), func.avg(FunctionInvocation.duration_ms))
         .join(EdgeFunction, EdgeFunction.id == FunctionInvocation.function_id)
         .where(EdgeFunction.project_id == project_id, FunctionInvocation.created_at >= since)
     ).one()
@@ -83,6 +83,6 @@ def prune_project_logs(
     cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
     api_count = db.query(APIRequestLog).filter(APIRequestLog.project_id == project_id, APIRequestLog.created_at < cutoff).delete(synchronize_session=False)
     audit_count = db.query(AuditLog).filter(AuditLog.project_id == project_id, AuditLog.created_at < cutoff).delete(synchronize_session=False)
-    invocation_count = db.query(FunctionInvocation).join(EdgeFunction, EdgeFunction.id == FunctionInvocation.function_id).filter(EdgeFunction.project_id == project_id, FunctionInvocation.created_at < cutoff).delete(synchronize_session=False)
+    invocation_count = db.execute(delete(FunctionInvocation).where(FunctionInvocation.function_id.in_(select(EdgeFunction.id).where(EdgeFunction.project_id == project_id)), FunctionInvocation.created_at < cutoff)).rowcount
     db.commit()
     return {"deleted": {"api_request_logs": api_count, "audit_logs": audit_count, "function_invocations": invocation_count}, "retention_days": retention_days}
