@@ -34,9 +34,11 @@ async def _backup_scheduler():
     """Run a once-daily backup without provisioning another Railway service."""
     lock_id = 731942610
     logger = logging.getLogger("cosmic.backup")
+    target_hour = int(os.getenv("COSMIC_BACKUP_UTC_HOUR", "2"))
+    logger.info("Daily backup scheduler started; target UTC hour=%s", target_hour)
     while True:
         try:
-            if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+            if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").strip().lower() == "true":
                 target_hour = int(os.getenv("COSMIC_BACKUP_UTC_HOUR", "2"))
                 if not 0 <= target_hour <= 23:
                     raise ValueError("COSMIC_BACKUP_UTC_HOUR must be between 0 and 23")
@@ -49,6 +51,7 @@ async def _backup_scheduler():
                         ).scalar()
                         connection.commit()
                         if acquired:
+                            logger.info("Daily backup lock acquired; starting backup check")
                             try:
                                 from .backup_runner import main as run_backup
                                 backup_future = asyncio.create_task(asyncio.to_thread(run_backup, False))
@@ -78,7 +81,7 @@ async def lifespan(app: FastAPI):
             db.execute(CreateSchema(schema_for(project.id), if_not_exists=True))
         db.commit()
     backup_task = None
-    if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+    if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").strip().lower() == "true":
         backup_task = asyncio.create_task(_backup_scheduler())
     try:
         yield
