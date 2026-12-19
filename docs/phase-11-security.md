@@ -12,7 +12,7 @@
 
 1. Store JWT, function-secret encryption, backup encryption, and provider keys only in Railway secrets.
 2. Keep API keys scoped to the minimum required read/write permissions and rotate/revoke exposed keys immediately.
-3. Use a dedicated B2 application key restricted to the backup bucket and only the permissions needed by the worker.
+3. Restrict the B2 application key to the intended bucket and only the read/write permissions required by the API and backup process.
 4. Keep the backup encryption key separate from the backup bucket and preserve a secure offline recovery copy.
 5. Review audit and monitoring data after deployments; prune logs only after retention requirements are met.
 6. Do not expose SQL editor or project management endpoints without JWT and project-role checks.
