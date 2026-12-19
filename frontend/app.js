@@ -361,7 +361,7 @@ async function startWorkspace(){
   await renderProjects();
   const savedId=(()=>{try{return localStorage.getItem("cosmic_backend_active_project")}catch{return null}})();
   if(savedId){const project=state.projects.find(p=>p.id===savedId);if(project){state.project=project;$("workspaceProjectName").textContent=project.name;$("workspaceProjectMeta").textContent=project.region+" · PostgreSQL isolated schema";$("schemaBadge").textContent="project_"+project.id.replaceAll("-","");$("sqlSchemaLabel").textContent=$("schemaBadge").textContent;}}
-  const initial=location.hash==="#projects"?"projects":location.hash==="#workspace"&&state.project?"workspace":"overview";
+  const initial=location.hash==="#projects"?"projects":location.hash==="#workspace"&&state.project?"workspace":location.hash==="#platform"&&state.project?"platform":"overview";
   showPage(initial,false);
 }
 async function init(){
