@@ -29,7 +29,7 @@ def pg_dump_url(value: str) -> str:
     return urlunsplit((scheme, parsed.netloc, parsed.path, parsed.query, parsed.fragment))
 
 
-def main(force: bool = True) -> None:
+def main(force: bool = True) -> dict[str, object]:
     database_url = required("DATABASE_URL")
     endpoint = required("COSMIC_S3_ENDPOINT_URL")
     if "://" not in endpoint:
@@ -62,8 +62,9 @@ def main(force: bool = True) -> None:
             if item["Key"] + ".json" in existing_keys and (latest is None or item["LastModified"] > latest):
                 latest = item["LastModified"]
         if latest and now - latest.astimezone(timezone.utc) < timedelta(hours=23):
-            print(json.dumps({"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}), flush=True)
-            return
+            result = {"status": "skipped", "reason": "A recent backup already exists", "latest_backup_at": latest.isoformat()}
+            print(json.dumps(result), flush=True)
+            return result
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     backup_id = str(uuid4())
     prefix = os.getenv("COSMIC_BACKUP_PREFIX", "cosmic-backups").strip("/") or "cosmic-backups"
@@ -113,11 +114,13 @@ def main(force: bool = True) -> None:
     for key in expired:
         client.delete_object(Bucket=bucket, Key=key)
 
-    print(json.dumps({
+    result = {
         "status": "success", "backup_id": backup_id, "object_key": object_key,
         "encrypted_size_bytes": size, "retention_days": retention_days,
         "expired_objects_deleted": len(expired),
-    }), flush=True)
+    }
+    print(json.dumps(result), flush=True)
+    return result
 
 
 if __name__ == "__main__":
