@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User, OAuthClient, OAuthAuthorizationCode, OAuthRefreshToken
 from ..security import ACCESS_MINUTES, REFRESH_DAYS, verify_password, token_digest
+from .auth import enforce_auth_rate_limit
 
 router = APIRouter(tags=["MCP OAuth 2.1"])
 PUBLIC_BASE = os.getenv("COSMIC_PUBLIC_BASE_URL", "https://cosmic-backend-api-production.up.railway.app").rstrip("/")
@@ -186,7 +187,7 @@ def complete_authorize(
         raise HTTPException(400, "Invalid OAuth client or redirect URI")
     if resource.rstrip("/") + "/" != RESOURCE.rstrip("/") + "/" or code_challenge_method != "S256":
         raise HTTPException(400, "Invalid OAuth resource or PKCE parameters")
-    user = db.scalar(select(User).where(User.email == email.lower().strip()))
+    normalized_email = email.lower().strip()\n    enforce_auth_rate_limit(db, request, normalized_email, "oauth_login")\n    user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect")
     raw_code = secrets.token_urlsafe(40)
