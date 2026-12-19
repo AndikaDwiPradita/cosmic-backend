@@ -5,6 +5,7 @@ import os
 import subprocess
 import tempfile
 from pathlib import Path
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import boto3
 
@@ -18,8 +19,15 @@ def main() -> None:
     object_key = os.getenv("COSMIC_BACKUP_OBJECT_KEY", "").strip()
     if not target or not object_key:
         raise SystemExit("COSMIC_RESTORE_TARGET_DATABASE_URL and COSMIC_BACKUP_OBJECT_KEY are required.")
-    if target == os.getenv("DATABASE_URL", "").strip():
-        raise SystemExit("Refusing to restore into the worker's source DATABASE_URL. Use a separate target database.")
+    source = os.getenv("DATABASE_URL", "").strip()
+    def database_identity(value: str):
+        parsed = urlsplit(value)
+        return (parsed.hostname, parsed.port, unquote(parsed.path), unquote(parsed.username or ""))
+    if source and database_identity(target) == database_identity(source):
+        raise SystemExit("Refusing to restore into the worker's source database. Use a separate target database.")
+    parsed_target = urlsplit(target)
+    target_scheme = parsed_target.scheme.replace("+psycopg", "").replace("+asyncpg", "")
+    target = urlunsplit((target_scheme, parsed_target.netloc, parsed_target.path, parsed_target.query, parsed_target.fragment))
     endpoint = os.environ["COSMIC_S3_ENDPOINT_URL"]
     region = os.environ["COSMIC_S3_REGION"]
     bucket = os.environ["COSMIC_STORAGE_BUCKET"]
