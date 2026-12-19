@@ -81,7 +81,17 @@ def get_current_user(
     if len(secret.encode("utf-8")) < 32:
         raise HTTPException(status_code=503, detail="Authentication is not configured")
     try:
-        payload = jwt.decode(credentials.credentials, secret, algorithms=["HS256"])
+        payload = jwt.decode(credentials.credentials, secret, algorithms=["HS256"], options={"verify_aud": False})
+        token_audience = payload.get("aud")
+        if token_audience:
+            public_base = os.getenv("COSMIC_PUBLIC_BASE_URL", "https://cosmic-backend-api-production.up.railway.app").rstrip("/")
+            mcp_resource = os.getenv("COSMIC_MCP_RESOURCE_URL", public_base + "/mcp/")
+            if token_audience not in {public_base, mcp_resource}:
+                raise jwt.InvalidTokenError("Token audience is not valid for Cosmic Backend")
+        if payload.get("token_use") == "mcp":
+            public_base = os.getenv("COSMIC_PUBLIC_BASE_URL", "https://cosmic-backend-api-production.up.railway.app").rstrip("/")
+            if payload.get("iss") != public_base or not token_audience:
+                raise jwt.InvalidTokenError("Invalid MCP token issuer or audience")
         user_id = payload.get("sub")
         token_version = payload.get("ver", 0)
     except jwt.PyJWTError:

@@ -4,19 +4,37 @@ Cosmic Backend exposes one Model Context Protocol (MCP) server over Streamable H
 
 ## Endpoint
 
-`https://cosmic-backend-api-production.up.railway.app/mcp`
+`https://cosmic-backend-api-production.up.railway.app/mcp/`
 
-Transport: MCP Streamable HTTP. The endpoint is mounted in the existing FastAPI service; no separate Railway service is required.
+Transport: MCP Streamable HTTP. The endpoint is mounted in the existing FastAPI service; no separate Railway service is required. Both `/mcp` and `/mcp/` are accepted without a redirect.
 
-## Authentication
+## OAuth 2.1 account authentication
 
-Connect with a Cosmic Backend account access token using:
+The MCP endpoint uses the Cosmic Backend account system. OpenCode and other OAuth-capable MCP clients should use their built-in **OAuth / browser authentication** option. Do not configure an API key or paste a JWT.
 
-`Authorization: Bearer <COSMIC_ACCESS_TOKEN>`
+The server implements:
+- OAuth 2.1 Authorization Code flow for public clients.
+- PKCE with mandatory `S256`.
+- OAuth Protected Resource Metadata (RFC 9728).
+- Authorization Server Metadata (RFC 8414).
+- Dynamic Client Registration (RFC 7591).
+- Exact registered redirect URI validation (HTTPS or localhost only).
+- Short-lived, resource-audience-bound access JWTs.
+- Hashed, single-use authorization codes and rotating refresh tokens.
+- Account login throttling and existing project-role enforcement.
 
-For project REST operations, provide a project API key using `X-API-Key: cos_live_...` (or a Bearer API key where the underlying REST API supports it). Management operations continue to enforce the existing JWT and project-role checks. The MCP server does not create an admin-token bypass and does not persist caller credentials.
+Discovery endpoints:
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-authorization-server`
 
-Never put access tokens or API keys in tool arguments or prompts. Configure them in the MCP client's secure connection headers.
+OAuth endpoints:
+- `POST /oauth/register`
+- `GET /oauth/authorize`
+- `POST /oauth/authorize/complete`
+- `POST /oauth/token`
+- `POST /oauth/revoke`
+
+The OAuth login page uses existing Cosmic Backend email/password accounts. OAuth access tokens are scoped to the canonical MCP resource and are also checked by the existing API authorization layer. Passwords, access tokens, and refresh tokens are never logged or placed in URLs.
 
 ## Available tools
 
@@ -31,29 +49,24 @@ Never put access tokens or API keys in tool arguments or prompts. Configure them
 | Edge Functions | `list_edge_functions`, `create_edge_function`, `invoke_edge_function` |
 | Monitoring | `monitoring_overview`, `audit_logs` |
 
-Tools forward requests to the existing REST API, so the existing authentication, role, scope, SQL validation, quotas, rate limits, and audit behavior remain authoritative.
+Tools forward requests to the existing REST API, so existing authentication, role, SQL validation, quotas, rate limits, and audit behavior remain authoritative.
 
 ## Configuration
 
-Optional backend variable:
-
+Optional backend variables:
 - `COSMIC_MCP_API_BASE`: internal API base URL; defaults to `http://127.0.0.1:8000`.
+- `COSMIC_PUBLIC_BASE_URL`: public API origin; defaults to the production Railway API origin.
+- `COSMIC_MCP_RESOURCE_URL`: canonical MCP resource URI; defaults to the production `/mcp/` endpoint.
 
-No new secret is required. Existing `JWT_SECRET`, project API key hashing, storage credentials, and Edge Function encryption configuration remain unchanged.
-
-## Client configuration example
-
-For clients that accept MCP server URL and headers:
-
-- URL: `https://cosmic-backend-api-production.up.railway.app/mcp`
-- Header: `Authorization: Bearer <your access token>`
-
-For REST data tools, use a project API key with the required read/write scopes as `X-API-Key`.
+No OAuth client secret or new signing secret is required. Existing `JWT_SECRET` signs access tokens. Keep it private and stable.
 
 ## Security notes
 
+- Public clients must use PKCE S256; plain PKCE and implicit/password grants are not supported.
+- Redirect URIs are checked against the exact URI registered by each OAuth client.
+- Authorization codes are stored only as SHA-256 hashes and expire after five minutes.
+- Refresh tokens are stored only as SHA-256 hashes and rotated on every refresh.
+- Access tokens are signed, short-lived, and bound to the MCP resource audience.
+- MCP requests without a valid OAuth bearer token receive HTTP 401 with the protected-resource metadata location.
 - Project IDs are validated as UUIDs before requests are forwarded.
-- The MCP layer only forwards to the local `/api/` and `/v1/` routes.
-- No database connection string or storage provider credentials are exposed as tools.
-- Destructive actions such as project deletion, table deletion, row deletion, and API-key revocation call the existing protected API endpoints.
-- API key creation returns its raw secret once, matching the existing API behavior.
+- No database connection string, storage provider credentials, or server admin token is exposed through MCP.

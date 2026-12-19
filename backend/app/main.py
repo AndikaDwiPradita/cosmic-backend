@@ -29,8 +29,11 @@ from .routers.storage import management as storage_management_router, objects as
 from .routers.realtime import router as realtime_router
 from .routers.functions import management as functions_management_router, invoke as functions_invoke_router
 from .routers.monitoring import router as monitoring_router
+from .routers.oauth import router as oauth_router, RESOURCE as MCP_OAUTH_RESOURCE, ISSUER as OAUTH_ISSUER
 from .mcp_server import mcp, mcp_http_app
 import hashlib
+import jwt
+from fastapi.responses import JSONResponse
 
 async def _backup_scheduler():
     """Run a once-daily backup without provisioning another Railway service."""
@@ -155,7 +158,37 @@ app.include_router(realtime_router)
 app.include_router(functions_management_router)
 app.include_router(functions_invoke_router)
 app.include_router(monitoring_router)
+app.include_router(oauth_router)
 app.mount("/mcp", mcp_http_app)
+
+@app.middleware("http")
+async def protect_mcp_with_oauth(request: Request, call_next):
+    path = request.scope.get("path", "")
+    if path == "/mcp":
+        request.scope["path"] = "/mcp/"
+        request.scope["raw_path"] = b"/mcp/"
+        path = "/mcp/"
+    if path == "/mcp/" or path.startswith("/mcp/"):
+        auth = request.headers.get("authorization", "")
+        if not auth.startswith("Bearer "):
+            return JSONResponse(
+                {"error": "unauthorized", "error_description": "OAuth 2.1 login required"},
+                status_code=401,
+                headers={"WWW-Authenticate": f'Bearer resource_metadata="{OAUTH_ISSUER}/.well-known/oauth-protected-resource"'},
+            )
+        try:
+            secret = os.environ.get("JWT_SECRET", "")
+            payload = jwt.decode(auth[7:], secret, algorithms=["HS256"], options={"verify_aud": False})
+            if payload.get("aud") != MCP_OAUTH_RESOURCE or payload.get("iss") != OAUTH_ISSUER or payload.get("token_use") != "mcp":
+                raise jwt.InvalidTokenError("Wrong OAuth token audience")
+        except jwt.PyJWTError:
+            return JSONResponse(
+                {"error": "invalid_token"},
+                status_code=401,
+                headers={"WWW-Authenticate": f'Bearer error="invalid_token", resource_metadata="{OAUTH_ISSUER}/.well-known/oauth-protected-resource"'},
+            )
+    return await call_next(request)
+
 
 @app.middleware("http")
 async def record_api_usage(request: Request, call_next):
