@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
@@ -28,6 +30,41 @@ from .routers.functions import management as functions_management_router, invoke
 from .routers.monitoring import router as monitoring_router
 import hashlib
 
+async def _backup_scheduler():
+    """Run a once-daily backup without provisioning another Railway service."""
+    lock_id = 731942610
+    logger = logging.getLogger("cosmic.backup")
+    while True:
+        try:
+            if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+                target_hour = int(os.getenv("COSMIC_BACKUP_UTC_HOUR", "2"))
+                if not 0 <= target_hour <= 23:
+                    raise ValueError("COSMIC_BACKUP_UTC_HOUR must be between 0 and 23")
+                from datetime import datetime, timezone
+                if datetime.now(timezone.utc).hour >= target_hour:
+                    with engine.connect() as connection:
+                        acquired = connection.execute(
+                            text("SELECT pg_try_advisory_lock(:lock_id)"),
+                            {"lock_id": lock_id},
+                        ).scalar()
+                        connection.commit()
+                        if acquired:
+                            try:
+                                from .backup_runner import main as run_backup
+                                await asyncio.to_thread(run_backup, False)
+                            finally:
+                                connection.execute(
+                                    text("SELECT pg_advisory_unlock(:lock_id)"),
+                                    {"lock_id": lock_id},
+                                )
+                                connection.commit()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Scheduled database backup attempt failed")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     with SessionLocal() as db:
@@ -35,8 +72,19 @@ async def lifespan(app: FastAPI):
         for project in projects:
             db.execute(CreateSchema(schema_for(project.id), if_not_exists=True))
         db.commit()
-    yield
-    engine.dispose()
+    backup_task = None
+    if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+        backup_task = asyncio.create_task(_backup_scheduler())
+    try:
+        yield
+    finally:
+        if backup_task is not None:
+            backup_task.cancel()
+            try:
+                await backup_task
+            except asyncio.CancelledError:
+                pass
+        engine.dispose()
 
 app = FastAPI(
     title="Cosmic Backend API",
