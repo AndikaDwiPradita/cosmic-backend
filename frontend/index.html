@@ -12,6 +12,7 @@
   <p class="label">PLATFORM</p><nav>
     <a class="active" href="#overview" data-nav="overview">▦ &nbsp; Overview</a>
     <a href="#projects" data-nav="projects">◫ &nbsp; Projects</a>
+    <a href="#platform" data-nav="platform" class="requires-project">◈ &nbsp; Platform</a>
   </nav>
   <p class="label">DEVELOP</p><nav>
     <a href="#workspace" data-nav="tables" class="requires-project">▤ &nbsp; Table editor</a>
@@ -62,6 +63,12 @@
   </section>
   <footer>Cosmic Backend <span id="workspaceFooter">Project database</span></footer>
 </section>
+<section class="page app-page" id="platformPage" data-page="platform" hidden>
+  <div class="heading"><div><small class="eyebrow">PROJECT CONTROL PLANE</small><h1>Platform</h1><p id="platformProjectLabel">Monitoring, resources, keys, and audit activity.</p></div><button id="platformRefresh" class="secondary" type="button">↻ Refresh</button></div>
+  <div id="platformNotice" class="notice" role="status" aria-live="polite"></div>
+  <div id="platformContent"><div class="panel"><div class="empty"><strong>Loading platform data…</strong></div></div></div>
+  <footer>Cosmic Backend <span>Phase 10–12 · Platform control plane</span></footer>
+</section>
 </main>
 <dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Pengaturan akun dan koneksi backend Cosmic.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Sesi menggunakan access token singkat dan refresh cookie HttpOnly.</small><div class="actions"><button value="cancel">Close</button></div></form></dialog>
 <dialog id="projectDialog"><form id="projectForm"><h2>Create project</h2><p>Project baru akan mendapatkan schema database terisolasi.</p><label>Project name<input id="projectName" required maxlength="40" placeholder="My application"></label><label>Region<select id="projectRegion"><option>Asia Pacific</option><option>United States</option><option>Europe</option></select></label><div class="actions"><button type="button" id="cancelProject" class="secondary">Cancel</button><button class="primary" type="submit">Create project</button></div></form></dialog>
@@ -83,4 +90,5 @@
   </form>
 </div>
 <script src="/app.js"></script>
+<script src="/platform.js"></script>
 </body></html>
