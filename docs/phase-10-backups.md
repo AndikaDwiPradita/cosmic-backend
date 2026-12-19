@@ -2,7 +2,7 @@
 
 ## Scheduled database backup worker
 
-The worker is a separate Railway cron service built from the same repository with root directory `/backend` and start command `python -m app.backup_runner`. It uses `pg_dump -Fc`, encrypts the dump with streaming AES-256-GCM, and uploads the encrypted object plus a JSON manifest to the configured S3-compatible bucket (Backblaze B2 is supported).
+The API can run the scheduler in its existing Railway service, avoiding a separate service and additional plan resources. Enable it with `COSMIC_BACKUP_SCHEDULE_ENABLED=true`; set `COSMIC_BACKUP_UTC_HOUR=2` for a daily 02:00 UTC target. The scheduler checks once per minute and uses a PostgreSQL advisory lock so only one API replica performs the backup. It checks the remote bucket and skips if a backup newer than 23 hours already exists. The same runner can also be invoked as a separate Railway Cron service with `python -m app.backup_runner` if resources are available. It uses `pg_dump -Fc`, encrypts the dump with streaming AES-256-GCM, and uploads the encrypted object plus a JSON manifest to the configured S3-compatible bucket (Backblaze B2 is supported).
 
 Required worker variables:
 - `DATABASE_URL`: reference to the production PostgreSQL service.
@@ -17,7 +17,7 @@ The worker is intended to run as a Railway Cron service (for example, daily at 0
 
 ## Restore
 
-Restore is deliberately operator-triggered, not exposed as an HTTP endpoint. Run `python -m app.backup_restore` in the worker environment only after setting:
+Restore is deliberately operator-triggered, not exposed as an HTTP endpoint. Run `python -m app.backup_restore` in the backend environment only after setting:
 - `COSMIC_BACKUP_OBJECT_KEY` to the exact encrypted object key.
 - `COSMIC_RESTORE_TARGET_DATABASE_URL` to a separate target database.
 - `COSMIC_RESTORE_CONFIRM=RESTORE_TO_TARGET_DATABASE`.
