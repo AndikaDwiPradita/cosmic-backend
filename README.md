@@ -185,3 +185,15 @@ The runtime is deliberately network-disabled in this initial release. Functions 
 ## Unified MCP Server
 
 Cosmic Backend exposes a single authenticated MCP Streamable HTTP endpoint at `/mcp`. It provides tools for projects, database tables and SQL, REST rows, object storage metadata, API keys, Edge Functions, monitoring, and audit logs. See [`docs/unified-mcp-server.md`](docs/unified-mcp-server.md) for client setup, authentication, and the complete tool list.
+
+
+## MCP OAuth 2.1 account login
+
+The unified MCP server supports browser-based OAuth 2.1 Authorization Code authentication for public clients. It uses mandatory PKCE S256, Protected Resource Metadata, Authorization Server Metadata, Dynamic Client Registration, resource-bound access tokens, and rotating refresh tokens. Users authenticate with their existing Cosmic Backend account; no project API key is required for management tools.
+
+- MCP URL: `https://cosmic-backend-api-production.up.railway.app/mcp/`
+- Protected Resource Metadata: `/.well-known/oauth-protected-resource`
+- Authorization Server Metadata: `/.well-known/oauth-authorization-server`
+- Migration: `0008_mcp_oauth`
+
+Configure the MCP URL in an OAuth-capable client and choose browser/OAuth authentication. See [unified MCP documentation](docs/unified-mcp-server.md).
