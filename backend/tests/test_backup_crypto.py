@@ -34,7 +34,7 @@ def test_backup_encryption_rejects_tampering(tmp_path, monkeypatch):
 
 
 def test_backup_encryption_requires_32_byte_key(tmp_path, monkeypatch):
-    monkeypatch.setenv("COSMIC_BACKUP_ENCRYPTION_KEY", "invalid")
+    monkeypatch.setenv("COSMIC_BACKUP_ENCRYPTION_KEY", "MDEyMzQ1Njc4OWFiY2RlZg==")
     source = tmp_path / "source.dump"
     source.write_bytes(b"data")
     with pytest.raises(RuntimeError, match="32 bytes"):
