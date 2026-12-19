@@ -23,7 +23,9 @@ from .routers.members import router as members_router
 from .routers.api import management as api_key_router, rest as rest_api_router
 from .routers.storage import management as storage_management_router, objects as storage_objects_router
 from .routers.realtime import router as realtime_router
-from .routers.functions import management as functions_management_router, invoke as functions_invoke_router\nfrom .routers.monitoring import router as monitoring_router\nimport hashlib
+from .routers.functions import management as functions_management_router, invoke as functions_invoke_router
+from .routers.monitoring import router as monitoring_router
+import hashlib
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -66,7 +68,8 @@ app.include_router(storage_management_router)
 app.include_router(storage_objects_router)
 app.include_router(realtime_router)
 app.include_router(functions_management_router)
-app.include_router(functions_invoke_router)\napp.include_router(monitoring_router)
+app.include_router(functions_invoke_router)
+app.include_router(monitoring_router)
 
 @app.middleware("http")
 async def record_api_usage(request: Request, call_next):
