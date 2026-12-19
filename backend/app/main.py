@@ -61,8 +61,8 @@ async def _backup_scheduler():
                                 print("Cosmic backup scheduler: invoking backup runner", flush=True)
                                 backup_future = asyncio.create_task(asyncio.to_thread(run_backup, False))
                                 try:
-                                    await asyncio.shield(backup_future)
-                                    print("Cosmic backup scheduler: backup runner finished", flush=True)
+                                    backup_result = await asyncio.shield(backup_future)
+                                    print(f"Cosmic backup scheduler result={backup_result}", flush=True)
                                 except asyncio.CancelledError:
                                     await backup_future
                                     raise
