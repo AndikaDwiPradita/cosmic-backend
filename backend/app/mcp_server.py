@@ -18,8 +18,10 @@ mcp = FastMCP(
     instructions=(
         "Tools for managing Cosmic Backend projects, PostgreSQL workspaces, REST data, "
         "storage, API keys, Edge Functions, monitoring, and audit logs. "
-        "Management tools require the caller's Cosmic Backend JWT in the MCP request "
-        "Authorization header. REST/storage object tools require a project API key."
+        "The MCP transport authenticates users through Cosmic Backend OAuth 2.1 browser login. "
+        "The resulting short-lived bearer token is forwarded to the existing API, which "
+        "continues to enforce account and project-role permissions. Project API keys are "
+        "not required for management tools."
     ),
 )
 API_BASE = os.getenv("COSMIC_MCP_API_BASE", "http://127.0.0.1:8000").rstrip("/")
