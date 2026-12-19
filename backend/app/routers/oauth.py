@@ -88,6 +88,8 @@ async def register_client(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(400, "redirect_uris must contain 1 to 10 URLs")
     if not all(isinstance(uri, str) and _valid_redirect(uri) for uri in redirects):
         raise HTTPException(400, "Redirect URIs must use HTTPS or localhost")
+    if body.get("token_endpoint_auth_method", "none") != "none":
+        raise HTTPException(400, "Only public clients with token_endpoint_auth_method=none are supported")
     grants = body.get("grant_types", ["authorization_code", "refresh_token"])
     responses = body.get("response_types", ["code"])
     if set(grants) - {"authorization_code", "refresh_token"} or set(responses) != {"code"}:
@@ -228,7 +230,7 @@ def token(
             OAuthAuthorizationCode.client_id == client_id,
             OAuthAuthorizationCode.used_at.is_(None),
         ).with_for_update())
-        if auth_code is None or auth_code.expires_at <= now or auth_code.redirect_uri != redirect_uri:
+        if auth_code is None or auth_code.expires_at <= now or auth_code.redirect_uri != redirect_uri or auth_code.resource != RESOURCE:
             raise HTTPException(400, "Authorization code is invalid or expired")
         challenge = _b64(hashlib.sha256(code_verifier.encode()).digest())
         if not secrets.compare_digest(challenge, auth_code.code_challenge):
