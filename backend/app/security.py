@@ -71,6 +71,7 @@ def create_session(db: Session, user: User) -> tuple[str, str]:
 
 
 def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     db: Session = Depends(get_db),
 ) -> User:
@@ -88,6 +89,7 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or token_version != user.token_version:
         raise HTTPException(status_code=401, detail="Access token is no longer valid")
+    request.state.cosmic_user_id = user.id
     return user
 
 
