@@ -114,7 +114,7 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 11. Security Hardening — response security headers and optional trusted-host allowlist, plus operational security guidance
 12. Dashboard & Developer Experience — project platform control plane for metrics, audit, storage buckets, Edge Functions, API keys, and runbook links
 
-Phase 10–12 implementation is being delivered through the `phase-10-12/platform-completion` branch. A code change is not considered production-complete until CI passes, the PR is merged, Railway deployment is successful, and the scheduled backup worker reports a successful cron execution.
+Phase 10–12 implementation is being delivered through the `phase-10-12/platform-completion` branch. A code change is not considered production-complete until CI passes, the PR is merged, Railway deployment is successful, and the daily scheduler reports a successful encrypted backup upload.
 
 
 ## Phase 6 — Object Storage
