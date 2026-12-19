@@ -29,6 +29,7 @@ from .routers.storage import management as storage_management_router, objects as
 from .routers.realtime import router as realtime_router
 from .routers.functions import management as functions_management_router, invoke as functions_invoke_router
 from .routers.monitoring import router as monitoring_router
+from .mcp_server import mcp, mcp_http_app
 import hashlib
 
 async def _backup_scheduler():
@@ -93,7 +94,8 @@ async def lifespan(app: FastAPI):
     if backup_enabled == "true":
         backup_task = asyncio.create_task(_backup_scheduler())
     try:
-        yield
+        async with mcp.session_manager.run():
+            yield
     finally:
         if backup_task is not None:
             backup_task.cancel()
@@ -153,6 +155,7 @@ app.include_router(realtime_router)
 app.include_router(functions_management_router)
 app.include_router(functions_invoke_router)
 app.include_router(monitoring_router)
+app.mount("/mcp", mcp_http_app)
 
 @app.middleware("http")
 async def record_api_usage(request: Request, call_next):
