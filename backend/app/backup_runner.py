@@ -32,6 +32,8 @@ def pg_dump_url(value: str) -> str:
 def main(force: bool = True) -> None:
     database_url = required("DATABASE_URL")
     endpoint = required("COSMIC_S3_ENDPOINT_URL")
+    if "://" not in endpoint:
+        endpoint = "https://" + endpoint
     region = required("COSMIC_S3_REGION")
     access_key = required("COSMIC_S3_ACCESS_KEY_ID")
     secret_key = required("COSMIC_S3_SECRET_ACCESS_KEY")
