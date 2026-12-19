@@ -51,7 +51,12 @@ async def _backup_scheduler():
                         if acquired:
                             try:
                                 from .backup_runner import main as run_backup
-                                await asyncio.to_thread(run_backup, False)
+                                backup_future = asyncio.create_task(asyncio.to_thread(run_backup, False))
+                                try:
+                                    await asyncio.shield(backup_future)
+                                except asyncio.CancelledError:
+                                    await backup_future
+                                    raise
                             finally:
                                 connection.execute(
                                     text("SELECT pg_advisory_unlock(:lock_id)"),
