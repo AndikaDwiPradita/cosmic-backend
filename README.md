@@ -180,3 +180,8 @@ Project-scoped JavaScript/TypeScript functions execute in a fresh Deno process f
 - `COSMIC_DENO_PATH`: optional Deno binary path; defaults to `deno`. The API Docker image installs Deno automatically.
 
 The runtime is deliberately network-disabled in this initial release. Functions cannot call external APIs or access project databases directly; they can process incoming requests and return responses. This is a managed isolated function runtime on the API service, not a globally distributed edge network.
+
+
+## Unified MCP Server
+
+Cosmic Backend exposes a single authenticated MCP Streamable HTTP endpoint at `/mcp`. It provides tools for projects, database tables and SQL, REST rows, object storage metadata, API keys, Edge Functions, monitoring, and audit logs. See [`docs/unified-mcp-server.md`](docs/unified-mcp-server.md) for client setup, authentication, and the complete tool list.
