@@ -36,6 +36,7 @@ async def _backup_scheduler():
     logger = logging.getLogger("cosmic.backup")
     target_hour = int(os.getenv("COSMIC_BACKUP_UTC_HOUR", "2"))
     logger.info("Daily backup scheduler started; target UTC hour=%s", target_hour)
+    print(f"Cosmic backup scheduler task entered; target UTC hour={target_hour}")
     while True:
         try:
             if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").strip().lower() == "true":
@@ -44,12 +45,14 @@ async def _backup_scheduler():
                     raise ValueError("COSMIC_BACKUP_UTC_HOUR must be between 0 and 23")
                 from datetime import datetime, timezone
                 if datetime.now(timezone.utc).hour >= target_hour:
+                    print("Cosmic backup scheduler: checking PostgreSQL advisory lock")
                     with engine.connect() as connection:
                         acquired = connection.execute(
                             text("SELECT pg_try_advisory_lock(:lock_id)"),
                             {"lock_id": lock_id},
                         ).scalar()
                         connection.commit()
+                        print(f"Cosmic backup scheduler: advisory lock acquired={bool(acquired)}")
                         if acquired:
                             logger.info("Daily backup lock acquired; starting backup check")
                             try:
