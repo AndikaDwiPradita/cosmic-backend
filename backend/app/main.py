@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import time
+import traceback
 from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
@@ -57,9 +58,11 @@ async def _backup_scheduler():
                             logger.info("Daily backup lock acquired; starting backup check")
                             try:
                                 from .backup_runner import main as run_backup
+                                print("Cosmic backup scheduler: invoking backup runner", flush=True)
                                 backup_future = asyncio.create_task(asyncio.to_thread(run_backup, False))
                                 try:
                                     await asyncio.shield(backup_future)
+                                    print("Cosmic backup scheduler: backup runner finished", flush=True)
                                 except asyncio.CancelledError:
                                     await backup_future
                                     raise
@@ -72,6 +75,7 @@ async def _backup_scheduler():
         except asyncio.CancelledError:
             raise
         except Exception:
+            print(traceback.format_exc(), flush=True)
             logger.exception("Scheduled database backup attempt failed")
         await asyncio.sleep(60)
 
