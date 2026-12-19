@@ -1,13 +1,17 @@
-name: Backend checks (Phases 5-9)
+name: Backend checks (Phases 5-12)
 
 on:
   push:
-    branches: [phase-5/rest-api-api-keys, phase-6/object-storage, phase-7/realtime, phase-8/edge-functions, phase-9/monitoring-security]
+    branches: [phase-5/rest-api-api-keys, phase-6/object-storage, phase-7/realtime, phase-8/edge-functions, phase-9/monitoring-security ]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -38,6 +42,8 @@ jobs:
           pip install pytest httpx
       - name: Compile backend
         run: python -m compileall -q backend/app backend/tests backend/migrations
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/app.js && node --check frontend/platform.js
       - name: Apply all migrations
         working-directory: backend
         env:

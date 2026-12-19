@@ -100,15 +100,21 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 - OpenAPI reference is generated at `/docs`; API key secrets are never included in logs or list responses.
 
 ## Roadmap
-1. Foundation and dashboard shell (complete)
-2. PostgreSQL and project persistence (complete)
-3. Table editor and SQL editor (complete)
-4. Authentication and authorization (implemented and deployed)
-5. REST API and API keys (implemented and deployed)
-6. Object storage (implemented and deployed; provider credentials required for file operations)
-7. Realtime (implemented; deployment pending)
-8. Edge functions
-9. Monitoring, backups, and security hardening
+
+1. Foundation and dashboard shell — complete
+2. PostgreSQL and project persistence — complete
+3. Table editor and SQL editor — complete
+4. Authentication and authorization — implemented and deployed
+5. REST API and API keys — implemented and deployed
+6. Object Storage — implemented and deployed; S3-compatible provider credentials required
+7. Realtime — implemented and deployed
+8. Edge Functions — implemented and deployed
+9. Monitoring and audit — implemented and deployed
+10. Encrypted Backup & Restore — streaming AES-256-GCM backups to S3-compatible storage, PostgreSQL advisory-lock daily scheduler, retention, and guarded restore utility; scheduler must be enabled and a successful backup run verified
+11. Security Hardening — response security headers and optional trusted-host allowlist, plus operational security guidance
+12. Dashboard & Developer Experience — project platform control plane for metrics, audit, storage buckets, Edge Functions, API keys, and runbook links
+
+Phase 10–12 implementation is being delivered through the `phase-10-12/platform-completion` branch. A code change is not considered production-complete until CI passes, the PR is merged, Railway deployment is successful, and the daily scheduler reports a successful encrypted backup upload.
 
 
 ## Phase 6 — Object Storage

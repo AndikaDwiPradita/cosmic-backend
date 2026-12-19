@@ -12,13 +12,12 @@
   <p class="label">PLATFORM</p><nav>
     <a class="active" href="#overview" data-nav="overview">▦ &nbsp; Overview</a>
     <a href="#projects" data-nav="projects">◫ &nbsp; Projects</a>
+    <a href="#platform" data-nav="platform" class="requires-project">◈ &nbsp; Platform</a>
   </nav>
   <p class="label">DEVELOP</p><nav>
     <a href="#workspace" data-nav="tables" class="requires-project">▤ &nbsp; Table editor</a>
     <a href="#workspace" data-nav="sql" class="requires-project">⌘ &nbsp; SQL editor</a>
-    <a class="disabled" aria-disabled="true">♙ &nbsp; Authentication <small>SOON</small></a>
-    <a class="disabled" aria-disabled="true">▧ &nbsp; Storage <small>SOON</small></a>
-    <a class="disabled" aria-disabled="true">⌁ &nbsp; Realtime <small>SOON</small></a>
+    <a href="#platform" data-nav="platform" class="requires-project">♙ &nbsp; API & Services</a>
   </nav>
   <div class="account"><span class="avatar">U</span><span>Account<small>Signed in</small></span><button id="profileButton" type="button" title="Edit profile">Edit</button><button id="logoutButton" type="button" title="Sign out">↗</button></div>
 </aside>
@@ -28,8 +27,8 @@
   <div class="heading"><div><small class="eyebrow">PERSONAL WORKSPACE</small><h1>Overview</h1><p>Kelola infrastruktur backend aplikasi Anda dari satu tempat.</p></div><button class="primary" id="newProjectButton">＋ New project</button></div>
   <section class="hero"><div><span class="pill">● YOUR BACKEND WORKSPACE</span><h2>Everything your app needs.<br><em>In one place.</em></h2><p>Database, authentication, storage, dan realtime dalam satu platform backend pribadi.</p><a href="#projects" data-go="projects">Explore projects ↗</a></div><div class="orb"><i>C</i><b>DB</b><b>API</b><b>AUTH</b></div></section>
   <div class="section-title"><div><h2>Workspace summary</h2><p>Ringkasan resource saat ini.</p></div><small>LIVE DATA</small></div>
-  <div class="stats"><article><span>Projects</span><strong id="projectCount">0</strong><small>Project di workspace</small></article><article><span>Database schemas</span><strong id="schemaCount">—</strong><small>Isolated per project</small></article><article><span>API requests</span><strong>—</strong><small>Usage analytics planned</small></article><article><span>Storage</span><strong>—</strong><small>Belum dikonfigurasi</small></article></div>
-  <div class="columns"><section class="panel"><h2>Platform modules</h2><p>Komponen backend Cosmic.</p><div class="module"><b>▤</b><span>PostgreSQL Database<small>Project-isolated schemas and table tools</small></span><i>ACTIVE</i></div><div class="module"><b>⌘</b><span>SQL Editor<small>Run project-scoped SQL queries</small></span><i>ACTIVE</i></div><div class="module"><b>♙</b><span>Authentication<small>User identity and access control</small></span><i>PLANNED</i></div><div class="module"><b>▧</b><span>Object Storage<small>File uploads and assets</small></span><i>PLANNED</i></div></section></div>
+  <div class="stats"><article><span>Projects</span><strong id="projectCount">0</strong><small>Project di workspace</small></article><article><span>Database schemas</span><strong id="schemaCount">—</strong><small>Isolated per project</small></article><article><span>API requests</span><strong>—</strong><small>Live metrics in Platform</small></article><article><span>Storage</span><strong>—</strong><small>Project object storage</small></article></div>
+  <div class="columns"><section class="panel"><h2>Platform modules</h2><p>Komponen backend Cosmic.</p><div class="module"><b>▤</b><span>PostgreSQL Database<small>Project-isolated schemas and table tools</small></span><i>ACTIVE</i></div><div class="module"><b>⌘</b><span>SQL Editor<small>Run project-scoped SQL queries</small></span><i>ACTIVE</i></div><div class="module"><b>♙</b><span>Authentication<small>User identity and access control</small></span><i>ACTIVE</i></div><div class="module"><b>▧</b><span>Object Storage<small>File uploads and assets</small></span><i>ACTIVE</i></div><div class="module"><b>⌁</b><span>Realtime & Edge Functions<small>Project-scoped events and isolated functions</small></span><i>ACTIVE</i></div></section></div>
   <div class="connection"><span><b>Backend connection</b><small id="backendUrlLabel">Checking backend…</small></span><strong id="connectionState">● Checking</strong></div>
   <footer>Cosmic Backend <span>Personal infrastructure · Phase 3</span></footer>
 </section>
@@ -62,6 +61,12 @@
   </section>
   <footer>Cosmic Backend <span id="workspaceFooter">Project database</span></footer>
 </section>
+<section class="page app-page" id="platformPage" data-page="platform" hidden>
+  <div class="heading"><div><small class="eyebrow">PROJECT CONTROL PLANE</small><h1>Platform</h1><p id="platformProjectLabel">Monitoring, resources, keys, and audit activity.</p></div><button id="platformRefresh" class="secondary" type="button">↻ Refresh</button></div>
+  <div id="platformNotice" class="notice" role="status" aria-live="polite"></div>
+  <div id="platformContent"><div class="panel"><div class="empty"><strong>Loading platform data…</strong></div></div></div>
+  <footer>Cosmic Backend <span>Phase 10–12 · Platform control plane</span></footer>
+</section>
 </main>
 <dialog id="settingsDialog"><form method="dialog"><h2>Dashboard settings</h2><p>Pengaturan akun dan koneksi backend Cosmic.</p><label>Backend base URL<input id="backendUrl" type="url" value="https://cosmic-backend-api-production.up.railway.app" readonly></label><small class="hint">Sesi menggunakan access token singkat dan refresh cookie HttpOnly.</small><div class="actions"><button value="cancel">Close</button></div></form></dialog>
 <dialog id="projectDialog"><form id="projectForm"><h2>Create project</h2><p>Project baru akan mendapatkan schema database terisolasi.</p><label>Project name<input id="projectName" required maxlength="40" placeholder="My application"></label><label>Region<select id="projectRegion"><option>Asia Pacific</option><option>United States</option><option>Europe</option></select></label><div class="actions"><button type="button" id="cancelProject" class="secondary">Cancel</button><button class="primary" type="submit">Create project</button></div></form></dialog>
@@ -83,4 +88,5 @@
   </form>
 </div>
 <script src="/app.js"></script>
+<script src="/platform.js"></script>
 </body></html>

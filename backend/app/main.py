@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
@@ -6,6 +8,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -27,6 +30,46 @@ from .routers.functions import management as functions_management_router, invoke
 from .routers.monitoring import router as monitoring_router
 import hashlib
 
+async def _backup_scheduler():
+    """Run a once-daily backup without provisioning another Railway service."""
+    lock_id = 731942610
+    logger = logging.getLogger("cosmic.backup")
+    while True:
+        try:
+            if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+                target_hour = int(os.getenv("COSMIC_BACKUP_UTC_HOUR", "2"))
+                if not 0 <= target_hour <= 23:
+                    raise ValueError("COSMIC_BACKUP_UTC_HOUR must be between 0 and 23")
+                from datetime import datetime, timezone
+                if datetime.now(timezone.utc).hour >= target_hour:
+                    with engine.connect() as connection:
+                        acquired = connection.execute(
+                            text("SELECT pg_try_advisory_lock(:lock_id)"),
+                            {"lock_id": lock_id},
+                        ).scalar()
+                        connection.commit()
+                        if acquired:
+                            try:
+                                from .backup_runner import main as run_backup
+                                backup_future = asyncio.create_task(asyncio.to_thread(run_backup, False))
+                                try:
+                                    await asyncio.shield(backup_future)
+                                except asyncio.CancelledError:
+                                    await backup_future
+                                    raise
+                            finally:
+                                connection.execute(
+                                    text("SELECT pg_advisory_unlock(:lock_id)"),
+                                    {"lock_id": lock_id},
+                                )
+                                connection.commit()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Scheduled database backup attempt failed")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     with SessionLocal() as db:
@@ -34,8 +77,19 @@ async def lifespan(app: FastAPI):
         for project in projects:
             db.execute(CreateSchema(schema_for(project.id), if_not_exists=True))
         db.commit()
-    yield
-    engine.dispose()
+    backup_task = None
+    if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").lower() == "true":
+        backup_task = asyncio.create_task(_backup_scheduler())
+    try:
+        yield
+    finally:
+        if backup_task is not None:
+            backup_task.cancel()
+            try:
+                await backup_task
+            except asyncio.CancelledError:
+                pass
+        engine.dispose()
 
 app = FastAPI(
     title="Cosmic Backend API",
@@ -56,6 +110,23 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
+
+allowed_hosts = [x.strip() for x in os.getenv("COSMIC_ALLOWED_HOSTS", "").split(",") if x.strip()]
+if allowed_hosts and "*" not in allowed_hosts:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 DbSession = Annotated[Session, Depends(get_db)]
 app.include_router(auth_router)
@@ -96,8 +167,12 @@ async def record_api_usage(request: Request, call_next):
                 ))
             if request.method not in {"GET", "HEAD", "OPTIONS"} and (path.startswith("/api/projects/") or path.startswith("/v1/")):
                 ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+                audit_project_id = project_id
+                if request.method == "DELETE" and response.status_code == 204 and project_id and path.rstrip("/") == f"/api/projects/{project_id}":
+                    # The project row is already gone after the endpoint returns; keep the deletion event as a global audit entry.
+                    audit_project_id = None
                 db.add(_models.AuditLog(
-                    project_id=project_id, user_id=user_id, api_key_id=api_key_id,
+                    project_id=audit_project_id, user_id=user_id, api_key_id=api_key_id,
                     actor_type="user" if user_id else ("api_key" if api_key_id else "anonymous"),
                     action=request.method, resource="/".join(parts[4:6])[:120] or "project",
                     path=path[:500], status_code=response.status_code,
