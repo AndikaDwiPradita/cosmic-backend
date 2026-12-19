@@ -1,8 +1,8 @@
-name: Backend checks (Phases 5-8)
+name: Backend checks (Phases 5-9)
 
 on:
   push:
-    branches: [phase-5/rest-api-api-keys, phase-6/object-storage, phase-7/realtime, phase-8/edge-functions]
+    branches: [phase-5/rest-api-api-keys, phase-6/object-storage, phase-7/realtime, phase-8/edge-functions, phase-9/monitoring-security]
   pull_request:
     branches: [main]
 
