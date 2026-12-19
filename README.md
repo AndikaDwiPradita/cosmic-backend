@@ -110,7 +110,7 @@ All database and SQL editor endpoints require the server-side admin proxy authen
 7. Realtime — implemented and deployed
 8. Edge Functions — implemented and deployed
 9. Monitoring and audit — implemented and deployed
-10. Encrypted Backup & Restore — encrypted Railway Cron worker and guarded restore utility; deployment configuration must be completed before scheduled backups are considered active
+10. Encrypted Backup & Restore — streaming AES-256-GCM backups to S3-compatible storage, PostgreSQL advisory-lock daily scheduler, retention, and guarded restore utility; scheduler must be enabled and a successful backup run verified
 11. Security Hardening — response security headers and optional trusted-host allowlist, plus operational security guidance
 12. Dashboard & Developer Experience — project platform control plane for metrics, audit, storage buckets, Edge Functions, API keys, and runbook links
 
