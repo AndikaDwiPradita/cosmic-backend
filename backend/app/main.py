@@ -81,7 +81,9 @@ async def lifespan(app: FastAPI):
             db.execute(CreateSchema(schema_for(project.id), if_not_exists=True))
         db.commit()
     backup_task = None
-    if os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").strip().lower() == "true":
+    backup_enabled = os.getenv("COSMIC_BACKUP_SCHEDULE_ENABLED", "false").strip().lower()
+    print(f"Cosmic scheduled backups enabled={backup_enabled == 'true'}")
+    if backup_enabled == "true":
         backup_task = asyncio.create_task(_backup_scheduler())
     try:
         yield
