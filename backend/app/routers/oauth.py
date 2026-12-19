@@ -187,7 +187,9 @@ def complete_authorize(
         raise HTTPException(400, "Invalid OAuth client or redirect URI")
     if resource.rstrip("/") + "/" != RESOURCE.rstrip("/") + "/" or code_challenge_method != "S256":
         raise HTTPException(400, "Invalid OAuth resource or PKCE parameters")
-    normalized_email = email.lower().strip()\n    enforce_auth_rate_limit(db, request, normalized_email, "oauth_login")\n    user = db.scalar(select(User).where(User.email == normalized_email))
+    normalized_email = email.lower().strip()
+    enforce_auth_rate_limit(db, request, normalized_email, "oauth_login")
+    user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect")
     raw_code = secrets.token_urlsafe(40)
