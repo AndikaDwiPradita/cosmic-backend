@@ -167,8 +167,12 @@ async def record_api_usage(request: Request, call_next):
                 ))
             if request.method not in {"GET", "HEAD", "OPTIONS"} and (path.startswith("/api/projects/") or path.startswith("/v1/")):
                 ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+                audit_project_id = project_id
+                if request.method == "DELETE" and response.status_code == 204 and project_id and path.rstrip("/") == f"/api/projects/{project_id}":
+                    # The project row is already gone after the endpoint returns; keep the deletion event as a global audit entry.
+                    audit_project_id = None
                 db.add(_models.AuditLog(
-                    project_id=project_id, user_id=user_id, api_key_id=api_key_id,
+                    project_id=audit_project_id, user_id=user_id, api_key_id=api_key_id,
                     actor_type="user" if user_id else ("api_key" if api_key_id else "anonymous"),
                     action=request.method, resource="/".join(parts[4:6])[:120] or "project",
                     path=path[:500], status_code=response.status_code,
