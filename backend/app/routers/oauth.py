@@ -42,7 +42,7 @@ def _valid_redirect(uri: str) -> bool:
     parsed = urlparse(uri)
     return (not parsed.fragment and not parsed.username and not parsed.password) and ((parsed.scheme == "https" and bool(parsed.netloc)) or (
         parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
-    )
+    ))
 
 
 def _client(db: Session, client_id: str) -> OAuthClient:
